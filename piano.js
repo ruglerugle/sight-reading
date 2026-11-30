@@ -9,8 +9,12 @@ const WarmPiano = (() => {
   const releaseOf = (midi) => midi < 60 ? 0.8 : 0.65;
 
   // Audio-only plan: preserve scoring events, merge ties, clip at selected practice boundaries.
+  // Technique marks (audio only): graceMidis sound just before the note, ornSeq (trill/mordent/turn) replaces the
+  // plain note with its figure, staccato shortens, accent is louder. Grace/ornament notes are never scored.
+  const GRACE_BEATS = 0.1;
   const plan = (hands, fromBeat, toBeat, beatTime) => {
     const result = [];
+    const clamp = (v) => Math.max(0, Math.min(1, v));
     for (const notes of hands) for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
       if (n.rest || n.cont) continue;
@@ -20,9 +24,28 @@ const WarmPiano = (() => {
       }
       const start = Math.max(fromBeat, n.t), stop = Math.min(toBeat, end);
       if (stop <= start) continue;
-      for (const midi of n.midis) result.push({ midi, time: beatTime(start) - beatTime(fromBeat),
-        duration: beatTime(stop) - beatTime(start), offset: beatTime(start) - beatTime(n.t), velocity: Math.max(0, Math.min(1, n.velocity ?? 0.62)) });
+      const velocity = clamp((n.velocity ?? 0.62) + (n.accent ? 0.2 : 0));
+      const shorten = n.staccato ? 0.45 : 1;
+      const bt = (beat) => beatTime(beat, n);
+      const g = n.graceMidis || [];
+      if (n.t >= fromBeat) g.forEach((midi, k) => {
+        const at = n.t - (g.length - k) * GRACE_BEATS;
+        result.push({ midi, time: bt(at) - bt(fromBeat), duration: Math.max(0.05, (bt(n.t) - bt(at)) * 1.6), offset: 0, velocity: clamp(velocity - 0.08) });
+      });
+      if (n.ornSeq && n.ornSeq.length && n.t >= fromBeat) {
+        n.ornSeq.forEach((o) => {
+          const s = n.t + o.at, e = Math.min(toBeat, s + o.dur);
+          if (e <= s) return;
+          result.push({ midi: o.midi, time: bt(s) - bt(fromBeat), duration: (bt(e) - bt(s)) * shorten, offset: 0, velocity });
+        });
+        continue;
+      }
+      for (const midi of n.midis) result.push({ midi, time: bt(start) - bt(fromBeat),
+        duration: (bt(stop) - bt(start)) * shorten, offset: bt(start) - bt(n.t), velocity });
     }
+    // A grace note before the very first note would start before 0: shift the whole plan later instead of dropping it.
+    const lead = -Math.min(0, ...result.map((r) => r.time));
+    if (lead > 0) result.forEach((r) => { r.time += lead; });
     return result.sort((a, b) => a.time - b.time);
   };
 
