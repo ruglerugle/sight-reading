@@ -36,9 +36,10 @@
         const utm = campaign();
         if (!utm) return false; // utm_campaign が無い訪問では何も送らない
         if (typeof env.beacon !== 'function') return false;
-        const once = ONCE[event];
+        const base = ONCE[event];
+        const once = base && base + ':' + utm; // 流入元（utm_campaign）ごとに1回
         if (once) {
-          if (get(once)) return false; // 1訪問に1回（再読み込みしても同じタブなら増えない）
+          if (get(once)) return false; // 同じ流入元は1訪問に1回（再読み込みしても増えない）
           set(once, '1');
         }
         return !!env.beacon('/api/event', JSON.stringify({ event, utm_campaign: utm }));
