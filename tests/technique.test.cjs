@@ -124,3 +124,26 @@ test('お手本：3連符はその位置で鳴らす（スウィングの曲で�
   near(notes[1].time, 0.5 / 3);
   near(notes[2].time, 1 / 3);
 });
+
+test('簡易の左手（lhs）の音も前打音の配列を持ち、お手本の準備で落ちない', () => {
+  const song = mk(['c5/q d5/q e5/h'], ['c3/q e3/q g3/h']);
+  const c = A.compileSong(song);
+  assert.ok(c.lhs.length > 0);
+  c.lhs.forEach((n) => { assert.ok(Array.isArray(n.graces) && n.graces.length === 0); assert.equal(A.ornamentSeq(n, song.key), null); });
+  const lhsHand = c.lhs.map((n) => ({ ...n, midis: n.keys.map(midiOf), graceMidis: n.graces.map(midiOf), ornSeq: [] }));
+  const notes = W.plan([lhsHand], 0, 4, (b) => b * 0.6);
+  assert.equal(notes.length, 1);
+  near(notes[0].duration, 4 * 0.6);
+});
+
+test('お手本：タイでつながったトリルは、最後の本体の音をタイの終わりまでのばす', () => {
+  const sec = (b) => b * 0.6;
+  const notes = W.plan([handOf(mk(['c5/h~!tr c5/h'], ['c3/w']))], 0, 4, sec);
+  const last = notes[notes.length - 1];
+  assert.equal(last.midi, 72);
+  near(last.time + last.duration, 4 * 0.6);
+  // タイなしなら今までどおり2拍で終わる
+  const plain = W.plan([handOf(mk(['c5/h!tr r/h'], ['c3/w']))], 0, 4, sec);
+  const pl = plain[plain.length - 1];
+  near(pl.time + pl.duration, 2 * 0.6);
+});

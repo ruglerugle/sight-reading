@@ -33,8 +33,9 @@ const WarmPiano = (() => {
         result.push({ midi, time: bt(at) - bt(fromBeat), duration: Math.max(0.05, (bt(n.t) - bt(at)) * 1.6), offset: 0, velocity: clamp(velocity - 0.08) });
       });
       if (n.ornSeq && n.ornSeq.length && n.t >= fromBeat) {
-        n.ornSeq.forEach((o) => {
-          const s = n.t + o.at, e = Math.min(toBeat, s + o.dur);
+        // The figure ends on the principal note, which carries any tie: sustain it to the merged tie end.
+        n.ornSeq.forEach((o, k) => {
+          const s = n.t + o.at, e = Math.min(toBeat, k === n.ornSeq.length - 1 ? Math.max(s + o.dur, end) : s + o.dur);
           if (e <= s) return;
           result.push({ midi: o.midi, time: bt(s) - bt(fromBeat), duration: (bt(e) - bt(s)) * shorten, offset: 0, velocity });
         });

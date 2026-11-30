@@ -128,7 +128,7 @@ const compileSong = (song) => {
   const lhs = lens.map((len, measure) => {
     const first = lh.find((n) => n.measure === measure && !n.rest);
     const [, dur, dots] = BEATS_TO_DUR.find(([b]) => Math.abs(b - len) < 1e-6) || [len, 'q', 0];
-    return { keys: first ? [first.keys[0]] : [], rest: !first, dur, dots, beats: len, tie: false, cont: false, hand: 'lhs', measure, t: starts[measure] };
+    return { keys: first ? [first.keys[0]] : [], rest: !first, dur, dots, beats: len, tie: false, cont: false, hand: 'lhs', measure, t: starts[measure], tuplet: false, graces: [], orn: null, staccato: false, accent: false };
   });
   const c = { song, rh, lh, lhs, lens, starts };
   compiledSongs.set(song.id, c);
@@ -421,9 +421,10 @@ const renderSong = () => {
         t.setLedgerLineStyle({ fillStyle: color, strokeStyle: color });
       }
       // 前打音・記号（本体の音のあとに付ける。描き方は VexFlow 4.2.2）
-      if (n.graces.length) {
-        const many = n.graces.length > 1;
-        const gns = n.graces.map((k) => {
+      const graces = n.graces || [];
+      if (graces.length) {
+        const many = graces.length > 1;
+        const gns = graces.map((k) => {
           const g = new VF.GraceNote({ keys: [vfKey(k.step, k.acc)], duration: many ? '16' : '8', clef, slash: !many });
           const cur = keyAcc[k.step % 7] || 0;
           if (k.acc !== cur) g.addModifier(new VF.Accidental(k.acc === 1 ? '#' : k.acc === -1 ? 'b' : 'n'), 0);
@@ -1030,7 +1031,7 @@ const playSongDemo = () => {
   const midiOf = (k) => stepToMidi(k.step, k.acc);
   const hands = HAND_SETS[r.step.hands].map((h) => r.c[h].map((n) => ({
     ...n, midis: n.keys.map(midiOf),
-    graceMidis: n.graces.map(midiOf),
+    graceMidis: (n.graces || []).map(midiOf),
     ornSeq: (ornamentSeq(n, r.song.key) || []).map((o) => ({ midi: midiOf(o.key), at: o.at, dur: o.dur })),
   })));
   const notes = WarmPiano.plan(hands, fromBeat, toBeat, (beat, n) => playBeat(r.song, beat, !!(n && n.tuplet)) * spb);
