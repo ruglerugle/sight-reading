@@ -13,9 +13,12 @@ const IV_DOT = { 8: '2·3', 9: '4·5', 10: '6-8' };
 
 const currentView = () => document.body.dataset.view;
 
+// ひとつ前の画面。練習の画面を閉じたら、入る前の画面とスクロールの位置に戻す（いきなりホームの上に戻さない）
+let backTo = { view: 'home', y: 0 };
 const showView = (v) => {
   if (!VIEWS.includes(v)) return;
   const prev = currentView();
+  if (v === 'play' && prev && prev !== 'play') backTo = { view: prev, y: window.scrollY };
   // テンポの練習中に練習の画面を離れたら、メトロノームを止めてそのステップの最初に戻す
   if (prev === 'play' && v !== 'play' && songRun && songRun.tempo && songRun.state === 'play') {
     startSongStep(songRun.stepIdx);
@@ -40,6 +43,14 @@ const showView = (v) => {
   if (v === 'songs') renderSongLib();
   if (v === 'records') { updateStats(); renderBadges(); }
   if (prev !== v) window.scrollTo(0, 0);
+};
+
+const goBack = () => {
+  const { view, y } = backTo;
+  showView(view);
+  window.scrollTo(0, y);
+  // 画面を描き直したあと、studio.js が道の一覧をたたむので、たたみ終わってからもう一度合わせる
+  requestAnimationFrame(() => window.scrollTo(0, y));
 };
 
 const startFromHome = (mode) => {
@@ -318,7 +329,7 @@ const initUI = () => {
   });
   $('settingsBtn').addEventListener('click', () => $('settingsDlg').showModal());
   $('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
-  $('playClose').addEventListener('click', () => { $('playMore').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); showView('home'); });
+  $('playClose').addEventListener('click', () => { $('playMore').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); goBack(); });
   // 曲の情報・ミキサー・操作のヒントは、ⓘ を押したときだけ出す（練習の画面を一画面に収めるため）
   $('moreBtn').addEventListener('click', () => {
     const el = $('playMore');
