@@ -12,7 +12,7 @@ const from = renderer.indexOf('const SONG_DUR =');
 const to = renderer.indexOf('// ---- 記録 ----');
 const data = JSON.parse(vm.runInNewContext(
   catalog + '\n' + renderer.slice(from, to) + '\n' +
-  'const s = SONGS.find(s => s.id === "beyer-op101-no61"); JSON.stringify({ song:s, compiled:compileSong(s), stages:songSteps(s), layout:songSystemPositions([[12,13],[14,15]],compileSong(s).rh,240), leftOnlyLayout:songSystemPositions([[12,13],[14,15]],[],115), genres:SONG_GENRES, catalog:SONGS.map(s => s.id) });',
+  'const s = SONGS.find(s => s.id === "beyer-op101-no61"); JSON.stringify({ song:s, compiled:compileSong(s), stages:songSteps(s), genres:SONG_GENRES, catalog:SONGS.map(s => s.id) });',
   { LETTERS: 'cdefgab'.split(''), stepToMidi: (step, acc) => (Math.floor(step / 7) + 1) * 12 + [0, 2, 4, 5, 7, 9, 11][step % 7] + acc },
 ));
 
@@ -44,7 +44,4 @@ test('No.61 compiles as 16 complete common-time measures with the original high 
 });
 
 
-test('only the staff system with the high G6 gets headroom', () => {
-  assert.deepEqual(data.layout, { ys: [0, 252], height: 492 });
-  assert.deepEqual(data.leftOnlyLayout, { ys: [0, 115], height: 230 });
-});
+

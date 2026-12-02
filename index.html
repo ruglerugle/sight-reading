@@ -19,7 +19,7 @@ if (location.hostname === 'sight-reading.habatakijuku.com') {
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='12' cy='23' rx='7' ry='5' fill='%233b5b8c'/%3E%3Crect x='17' y='4' width='3' height='19' fill='%233b5b8c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js" crossorigin="anonymous"></script>
 <style>
 /* ---- デザインの基本（色・文字・角の丸み） ---- */
 :root {
@@ -303,10 +303,67 @@ body[data-view="play"] .tabs, body[data-view="play"] .topbar, body[data-view="pl
 .sheet { width: 100%; background: #fffefb; border-radius: 22px; padding: 14px 12px; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); display: grid; justify-items: center; }
 .sheet[hidden] { display: none; }
 #staff { width: 100%; max-width: 600px; min-height: 140px; position: relative; }
-/* 曲の楽譜は縦に長いので、鍵盤まで1画面に入る大きさにする */
-.sheet.song #staff { max-width: min(600px, 62vh); }
 #staff[hidden], .sheet:has(#staff[hidden]) { display: none; }
 #staff svg { display: block; width: 100%; height: auto; }
+/* 曲の楽譜：大譜表の1段を横に流す。音部記号・調号は左端に固定 */
+#staff.flow { display: flex; max-width: none; min-height: 0; overflow: hidden; }
+/* 左に固定した部分は流れる楽譜より手前に置き、紙の色で塗る（流れる音符が拍子記号に重ならない） */
+.flow-fixed { flex: none; height: 100%; position: relative; z-index: 1; background: #fffefb; }
+.flow-fixed svg { height: 100%; }
+/* iPhone の Safari では、動かしている（transform）中身が overflow: hidden で切り取られないことがあるので、clip-path でも切る */
+.flow-view { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; clip-path: inset(0); isolation: isolate; }
+.flow-track { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
+.flow-track svg { display: block; height: 100%; }
+#staff.flow svg { width: auto; }
+
+/* 練習の画面は、スクロールしなくても楽譜と鍵盤が一画面に入るようにする（画面の高さに収める） */
+:root { --kb-h: 128px; }
+body[data-view="play"] { overflow: hidden; }
+body[data-view="play"] #playView { height: 100vh; height: 100dvh; }
+.play { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding: 8px 14px max(8px, env(safe-area-inset-bottom)); position: relative; }
+.playbar { padding: 2px 0 8px; flex: none; }
+.play .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.play .stage > * { flex: none; }
+.play .stage > .sheet { flex: 1 1 0; min-height: 90px; }
+.play .sheet { padding: 8px 10px; align-items: center; }
+.play #staff { height: 100%; min-height: 0; }
+.play #staff:not(.flow) { display: flex; justify-content: center; align-items: center; }
+.play #staff:not(.flow) svg { width: auto; height: 100%; max-width: 100%; }
+.play .kb-box { padding: 8px 8px 6px; }
+.play .kb { height: var(--kb-h); }
+.play .key.white { height: var(--kb-h); }
+.play .key.black { height: calc(var(--kb-h) * .62); }
+.play .name-hint, .play .feedback, .play .lap-line { min-height: 0; }
+.play .name-hint:empty, .play .feedback:empty, .play .lap-line:empty { display: none; }
+.play .result { overflow: auto; max-height: 100%; }
+.more-btn { flex: none; }
+.play-more {
+  position: absolute; left: 14px; right: 14px; top: 56px; z-index: 20; max-height: calc(100% - 70px); overflow: auto;
+  background: var(--play-panel); border-radius: 16px; padding: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .12) inset;
+}
+.play-more[hidden] { display: none; }
+.play-more .song-mixer { margin-top: 10px; }
+.play-more .song-credit { margin-bottom: 8px; }
+/* 背の低い画面（スマホの横向きなど）：鍵盤を低くして、上の帯と曲の選択を1行にまとめる */
+@media (max-height: 560px) {
+  :root { --kb-h: 84px; }
+  .play { padding: 4px 10px max(4px, env(safe-area-inset-bottom)); }
+  .play .stage { gap: 3px; }
+  .playbar { padding: 0 0 3px; gap: 8px; }
+  .play-score b { font-size: 1rem; }
+  .play .kb-box { padding: 5px 6px 4px; border-radius: 12px; }
+  .kb-nav { height: 14px; margin-top: 4px; }
+  .stage-info { font-size: .74rem; line-height: 1.25; }
+  .stage-info br { display: none; }
+  .song-panel { gap: 5px; }
+  .song-panel select, .song-panel button { padding-top: 4px; padding-bottom: 4px; min-height: 0; font-size: .8rem; }
+  .play .sheet { padding: 4px 8px; border-radius: 12px; }
+  .feedback { font-size: .9rem; }
+  .play-more { top: 40px; }
+}
+@media (max-height: 420px) {
+  :root { --kb-h: 70px; }
+}
 .song-cursor { position: absolute; width: 3px; margin-left: -1.5px; border-radius: 2px; background: rgba(91, 75, 219, .7); box-shadow: 0 0 10px rgba(91, 75, 219, .6); pointer-events: none; }
 .song-cursor[hidden] { display: none; }
 .name-hint { min-height: 1.5em; color: var(--gold); font-weight: 700; text-align: center; }
@@ -470,6 +527,14 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
 }
 </style>
 <link rel="stylesheet" href="studio.css?v=5">
+<style>
+.trial { margin-bottom: 18px; border: 2px solid var(--accent, #6d5bff); }
+.trial h2 { margin: 0 0 4px; }
+.trial .trial-keys { margin-top: 12px; display: grid; gap: 4px; }
+.trial kbd, .trial-tip kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 2px; text-align: center; border: 1px solid currentColor; border-radius: 6px; font: inherit; font-weight: 700; }
+.trial-tip { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #eeebfe; color: #2b2470; font-size: .92rem; }
+body:not(.trial) .trial-only { display: none !important; }
+</style>
 </head>
 <body data-view="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -501,6 +566,16 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
     <div class="hello">
       <div><h1 id="helloTitle">今日も1曲ぶん、楽譜を読もう</h1><p id="helloSub">毎日すこしずつが、いちばんの近道です。</p></div>
       <button type="button" class="link" id="helpBtn">使い方とクリア条件</button>
+    </div>
+    <div id="trialCard" class="card trial trial-only" hidden>
+      <h2>まず1つ練習してみる</h2>
+      <p>ログイン・MIDIなしで、いますぐ初級ステージを1つ。パソコンのキーボードだけで弾けます（Chrome / Edge）。</p>
+      <button type="button" class="big" id="trialStart">まず1つ練習してみる</button>
+      <div class="trial-keys" aria-label="使用キーの案内">
+        <b>使うキー</b>
+        <span><kbd>A</kbd><kbd>W</kbd><kbd>S</kbd><kbd>E</kbd><kbd>D</kbd><kbd>F</kbd><kbd>T</kbd><kbd>G</kbd><kbd>Y</kbd><kbd>H</kbd><kbd>U</kbd><kbd>J</kbd><kbd>K</kbd>（ド〜ド）</span>
+        <small>白鍵は <kbd>A</kbd>=ド <kbd>S</kbd>=レ <kbd>D</kbd>=ミ <kbd>F</kbd>=ファ <kbd>G</kbd>=ソ <kbd>H</kbd>=ラ <kbd>J</kbd>=シ <kbd>K</kbd>=ド。音が高すぎ・低すぎるときは <kbd>Z</kbd> / <kbd>X</kbd> で動かします。</small>
+      </div>
     </div>
     <div class="home-grid">
       <div id="continueCard" class="continue"></div>
@@ -544,9 +619,16 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
 <section id="playView" class="view" aria-label="練習">
   <div class="play">
     <div class="playbar">
-      <button type="button" class="icon" id="playClose" aria-label="ホームへ戻る">✕</button>
+      <button type="button" class="icon" id="playClose" aria-label="前の画面に戻る">✕</button>
       <div class="ttl"><b id="playTitle"></b><div class="prog" role="progressbar" aria-label="進み具合"><i id="playProg"></i></div></div>
       <div class="play-score" aria-live="off"><b id="playScore">0</b><small id="playSub">点</small></div>
+      <button type="button" class="icon listen-btn" id="songListenBtn" aria-label="元の曲を聴く" title="元の曲を聴く" hidden>♪</button>
+      <button type="button" class="icon more-btn" id="moreBtn" aria-label="曲の情報・音量・操作のヒント" aria-expanded="false" aria-controls="playMore">ⓘ</button>
+    </div>
+    <div id="playMore" class="play-more" hidden>
+      <div id="songCredit" class="song-credit"></div>
+      <div id="songMixerBox" class="song-mixer" hidden><h3>元の曲（パート別の音量）</h3><div id="songMixer"></div></div>
+      <div class="kb-note"><span id="midiHelp"></span> <span class="pc-only">PCのキー A W S E D F T G Y H U J K（ド〜ド）、Z / X でオクターブ移動。いま弾ける音は <b id="pcOctLabel">C4〜C5</b>。</span></div>
     </div>
     <section class="stage" aria-label="出題">
       <div id="stageHidden" hidden><div id="starTotal"></div><div id="stageBar" role="group" aria-label="ステージ"></div></div>
@@ -557,10 +639,10 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
         <button id="demoBtn" class="ghost" type="button">♪ お手本</button>
         <button id="retryBtn" class="ghost" type="button">↺ はじめから</button>
         <button id="unlockBtn" class="gold" type="button" data-paywall="song" hidden>🔒 続きを練習する</button>
-        <div id="songCredit" class="song-credit"></div>
       </div>
       <div id="practiceBar" class="song-practice" hidden></div>
       <div id="assessBanner" hidden></div>
+      <div class="trial-tip trial-only" hidden><b>使うキー：</b>白鍵は <kbd>A</kbd>ド <kbd>S</kbd>レ <kbd>D</kbd>ミ <kbd>F</kbd>ファ <kbd>G</kbd>ソ <kbd>H</kbd>ラ <kbd>J</kbd>シ <kbd>K</kbd>ド。出た音符と同じ音のキーを押します。</div>
       <div id="stageInfo" class="stage-info" aria-live="polite"></div>
       <div id="judgeLayer" aria-hidden="true"></div>
       <div id="result" class="result" aria-live="polite" hidden></div>
@@ -581,8 +663,6 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
       <div class="controls">
         <button id="skipBtn" class="ghost" type="button">答えを見て次へ</button>
       </div>
-      <div id="songMixerBox" class="song-mixer" hidden><h3>元の曲（パート別の音量）</h3><div id="songMixer"></div></div>
-      <div class="kb-note"><span id="midiHelp"></span> <span class="pc-only">PCのキー A W S E D F T G Y H U J K（ド〜ド）、Z / X でオクターブ移動。いま弾ける音は <b id="pcOctLabel">C4〜C5</b>。</span></div>
     </section>
   </div>
 </section>
@@ -772,6 +852,8 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
 
 <!-- アカウント（パスキー） -->
 <style>
+#acctDlg .reg-cta { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, currentColor 8%, transparent); }
+#acctDlg .reg-cta button { display: block; width: 100%; margin-top: 8px; }
 #acctDlg .sec-h { font-size: 1rem; margin: 18px 0 6px; }
 #acctDlg .sec-devices { list-style: none; padding: 0; margin: 0 0 8px; }
 #acctDlg .sec-devices li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
@@ -789,14 +871,15 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
       <input id="acctEmail" type="email" maxlength="254" placeholder="メールアドレス（任意・おすすめ）" autocomplete="email">
       <p class="sec-note">メールアドレスを登録しておくと、端末をなくしても、このメールでログインし直せます（あとからでも登録できます）。</p>
       <div class="controls"><button id="acctRegisterBtn" type="button">パスキーを作って続ける</button></div>
-      <p style="margin-top:14px">前に作った方は <button type="button" class="link" data-goto="login">パスキーでログイン</button></p>
+      <p style="margin-top:14px">すでにアカウントがある方は <button type="button" class="link" data-goto="login">ログイン</button></p>
     </div>
     <div data-view="login" hidden>
-      <p>この端末（または同じアカウントの端末）に保存したパスキーでログインします。</p>
+      <p class="reg-cta">はじめての方は <button type="button" data-goto="register">こちらから無料で会員登録</button></p>
+      <p>登録ずみの方：この端末（または同じアカウントの端末）に保存したパスキーでログインします。</p>
       <div class="controls"><button id="acctLoginBtn" type="button">パスキーでログイン</button></div>
       <p style="margin-top:14px">ほかの端末でログイン中なら <button type="button" class="link" data-goto="pairIn">番号を入れて、この端末にパスキーを作る</button></p>
       <p style="margin-top:6px">端末をなくした方は <button type="button" class="link" data-goto="emailLogin">メールでログイン</button>（メールアドレスを登録した方）</p>
-      <p style="margin-top:14px">パスキーをなくした方は <button type="button" class="link" data-goto="recover">復旧コードを使う</button>／初めての方は <button type="button" class="link" data-goto="register">パスキーを作る</button></p>
+      <p style="margin-top:14px">パスキーをなくした方は <button type="button" class="link" data-goto="recover">復旧コードを使う</button></p>
     </div>
     <div data-view="pairIn" hidden>
       <p>ログイン中の端末で、設定の「ログインと端末」→「別の端末でログイン」を押すと出る<strong>8けたの番号</strong>を入れてください。番号でログインしたあと、この端末にパスキーを作ります。</p>
@@ -844,17 +927,19 @@ dialog.sheet-dlg[open] { animation: sheetIn .28s ease-out; }
   </div>
 </dialog>
 
-<script src="songs.js?v=13"></script>
-<script src="game.js?v=11"></script>
+<script src="analytics.js?v=2"></script>
+<script src="songs.js?v=20"></script>
+<script src="game.js?v=12"></script>
 <script src="timing.js?v=2"></script>
 <script src="assess.js?v=1"></script>
-<script src="song-mode.js?v=19"></script>
+<script src="flow.js?v=4"></script>
+<script src="song-mode.js?v=33"></script>
 <script src="record-sync.js?v=1"></script>
-<script src="billing.js?v=11"></script>
-<script src="ui.js?v=8"></script>
+<script src="billing.js?v=12"></script>
+<script src="ui.js?v=13"></script>
 <script src="studio.js?v=1"></script>
-<script src="mixer.js?v=2"></script>
-<script src="demo.js?v=2"></script>
+<script src="mixer.js?v=6"></script>
+<script src="demo.js?v=3"></script>
 <script src="piano.js?v=1"></script>
 <script>
 'use strict';
@@ -1371,7 +1456,15 @@ const clearHints = () => document.querySelectorAll('.key.hint').forEach((k) => k
 
 // ---- 音（画面の鍵盤・PCキー用）----
 let audio = null; // { ctx, out, wave, piano, pianoOut }
+// 音を出せる状態にする。iPhone などでは、ブラウザを閉じて戻ると AudioContext が
+// 'suspended' だけでなく 'interrupted' のまま止まることがある。'running' 以外なら再開する
+const wakeAudio = (ctx) => {
+  if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
+  ctx.resume().catch(() => {});
+};
 const getAudio = () => {
+  // 閉じられた AudioContext は使えないので作り直す
+  if (audio && audio.ctx.state === 'closed') audio = null;
   if (audio) return audio;
   // iPhone のマナーモードでも鳴らす（Safari 16.4+）
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
@@ -1393,25 +1486,78 @@ const getAudio = () => {
   return audio;
 };
 
-// Safari は pointerdown だけでは音声を有効にしないことがあるので、最初の操作で解放しておく
+// Safari は pointerdown だけでは音声を有効にしないことがあるので、操作のたびに音を出せる状態か確かめる。
+// 最初の1回だけにすると、ブラウザを閉じて戻ったあと（音が止められた状態）に二度と再開できない。
+// 一度再開を試しても止まったままなら、次の操作のときに AudioContext を作り直す（操作の中でないと作り直せない）
+// 1回のタップで touchstart・touchend・mousedown が続けて届くので、同じタップの中では作り直さない
+let wakeTried = null; // 再開を試して、まだ動いていない AudioContext
+let wakeAt = 0;       // そのときの時刻（ミリ秒）
+// iPhone では、ブラウザを閉じて戻ると、AudioContext が 'running' と言いながら時計（currentTime）が
+// 止まったままになり、音も出ずお手本も進まないことがある。操作のたびに時計を記録し、前の記録から
+// 0.5秒以上たっているのに時計が半分も進んでいなければ「止まっている」とみなして作り直す
+let clockMark = null; // { ctx, t: その時の currentTime, at: その時の performance.now() }
+const markClock = (ctx) => { clockMark = { ctx, t: ctx.currentTime, at: performance.now() }; };
+const audioStalled = (ctx) => {
+  const m = clockMark;
+  const now = performance.now();
+  markClock(ctx);
+  if (!m || m.ctx !== ctx) return false;
+  const wall = (now - m.at) / 1000;
+  return wall >= 0.5 && ctx.currentTime - m.t < wall * 0.5;
+};
+// AudioContext を作り直す（操作の中で呼ぶ）。鳴っているお手本は止める（古い AudioContext の音のため）
+const resetAudio = () => {
+  const old = audio;
+  if (typeof Demo !== 'undefined') Demo.stop();
+  audio = null;
+  wakeTried = null;
+  clockMark = null;
+  if (old) old.ctx.close().catch(() => {});
+  const { ctx } = getAudio();
+  ctx.resume().catch(() => {});
+  markClock(ctx);
+  return ctx;
+};
 const unlockAudio = () => {
   try {
-    const { ctx } = getAudio();
-    if (ctx.state === 'suspended') ctx.resume();
+    let { ctx } = getAudio();
+    if (ctx.state === 'running') {
+      wakeTried = null;
+      if (audioStalled(ctx)) resetAudio();
+      return;
+    }
+    if (wakeTried === ctx && Date.now() - wakeAt < 1000) { ctx.resume().catch(() => {}); return; }
+    if (wakeTried === ctx) {
+      ctx = resetAudio();
+    } else {
+      wakeTried = ctx;
+    }
+    wakeAt = Date.now();
+    ctx.resume().then(() => { if (wakeTried === ctx && ctx.state === 'running') wakeTried = null; }).catch(() => {});
   } catch (e) {
     console.warn('音声を有効にできませんでした', e);
   }
 };
 ['touchstart', 'touchend', 'mousedown', 'keydown'].forEach((type) =>
-  document.addEventListener(type, unlockAudio, { once: true, capture: true })
+  document.addEventListener(type, unlockAudio, { capture: true })
 );
+// 画面に戻ってきたときにも、できれば再開しておく（操作がないと再開できない端末では、次の操作で再開する）
+// 画面が隠れるときは時計を記録しておき、戻って最初の操作で、時計が止まっていないか確かめる
+const wakeOnReturn = () => {
+  if (!audio) return;
+  if (document.hidden) markClock(audio.ctx);
+  else wakeAudio(audio.ctx);
+};
+document.addEventListener('visibilitychange', wakeOnReturn);
+window.addEventListener('pageshow', wakeOnReturn);
+window.addEventListener('pagehide', () => { if (audio) markClock(audio.ctx); });
 
 // at: 鳴らす時刻（AudioContext の時計）。省略したら今すぐ。止めるときのために gain を返す
 // dest: つなぐ先（お手本は止められるように、お手本だけの GainNode を通す）
 const beep = (midi, at = 0, dest = null) => {
   try {
     const { ctx, out, wave } = getAudio();
-    if (ctx.state === 'suspended') ctx.resume();
+    wakeAudio(ctx);
     const t = Math.max(ctx.currentTime, at);
     const freq = 440 * 2 ** ((midi - 69) / 12);
     const len = Math.min(2.5, Math.max(0.8, 2.5 - (midi - 48) / 30)); // 低い音ほど長く響く
@@ -1441,7 +1587,7 @@ const beep = (midi, at = 0, dest = null) => {
 const playPiano = (midi, at = 0, dest = null, options = {}) => {
   try {
     const { ctx, pianoOut, piano } = getAudio();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    wakeAudio(ctx);
     return piano ? piano.play(midi, at, dest || pianoOut, options) : beep(midi, at, dest);
   } catch (e) { console.warn('ピアノを鳴らせませんでした', e); return beep(midi, at, dest); }
 };

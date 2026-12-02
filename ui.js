@@ -13,9 +13,12 @@ const IV_DOT = { 8: '2·3', 9: '4·5', 10: '6-8' };
 
 const currentView = () => document.body.dataset.view;
 
+// ひとつ前の画面。練習の画面を閉じたら、入る前の画面とスクロールの位置に戻す（いきなりホームの上に戻さない）
+let backTo = { view: 'home', y: 0 };
 const showView = (v) => {
   if (!VIEWS.includes(v)) return;
   const prev = currentView();
+  if (v === 'play' && prev && prev !== 'play') backTo = { view: prev, y: window.scrollY };
   // テンポの練習中に練習の画面を離れたら、メトロノームを止めてそのステップの最初に戻す
   if (prev === 'play' && v !== 'play' && songRun && songRun.tempo && songRun.state === 'play') {
     startSongStep(songRun.stepIdx);
@@ -40,6 +43,14 @@ const showView = (v) => {
   if (v === 'songs') renderSongLib();
   if (v === 'records') { updateStats(); renderBadges(); }
   if (prev !== v) window.scrollTo(0, 0);
+};
+
+const goBack = () => {
+  const { view, y } = backTo;
+  showView(view);
+  window.scrollTo(0, y);
+  // 画面を描き直したあと、studio.js が道の一覧をたたむので、たたみ終わってからもう一度合わせる
+  requestAnimationFrame(() => window.scrollTo(0, y));
 };
 
 const startFromHome = (mode) => {
@@ -111,7 +122,8 @@ const renderContinue = () => {
   if (progress.mode === 'song' && progress.song) {
     const song = currentSong();
     const steps = songSteps(song);
-    const step = steps[Math.min(progress.song.step || 0, steps.length - 1)];
+    // 「練習を続ける」で始まる段階（両手）を見せる
+    const step = steps[firstOpenStep(song)];
     const ss = songStars(song);
     el.innerHTML =
       `<span class="kicker">つづきから　♪ 曲</span><h2>${song.title}</h2>` +
@@ -253,6 +265,7 @@ const openPaywall = (source) => {
     ['練習の記録を端末どうしで同期', 'スマホとパソコンで、どこからでも続きから'],
     ['ステージ・初見チャレンジはそのまま', '無料で使える練習は、これまでどおりすべて使えます'],
   ].map(([b, s]) => `<li><span><b>${b}</b><small>${s}</small></span></li>`).join('');
+  if (typeof Analytics !== 'undefined') Analytics.track('paywall_view');
   $('payDlg').showModal();
 };
 
@@ -316,7 +329,19 @@ const initUI = () => {
   });
   $('settingsBtn').addEventListener('click', () => $('settingsDlg').showModal());
   $('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
-  $('playClose').addEventListener('click', () => showView('home'));
+  $('playClose').addEventListener('click', () => { $('playMore').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); goBack(); });
+  // 曲の情報・ミキサー・操作のヒントは、ⓘ を押したときだけ出す（練習の画面を一画面に収めるため）
+  $('moreBtn').addEventListener('click', () => {
+    const el = $('playMore');
+    el.hidden = !el.hidden;
+    $('moreBtn').setAttribute('aria-expanded', String(!el.hidden));
+  });
+  $('songListenBtn').addEventListener('click', () => {
+    if (!songMixer) return;
+    if (songMixer.mx.playing) songMixer.mx.pause(); else songMixer.mx.play();
+  });
+  // 画面の大きさや向きが変わったら、楽譜を流す位置を合わせ直す
+  window.addEventListener('resize', () => { if (songRun && songRun.flow) placeCursor(songRun.focusBeat ?? 0, !songRun.flow.cur.hidden); });
   $('payBuy').addEventListener('click', () => {
     $('payDlg').close();
     buyPlan();
@@ -330,6 +355,16 @@ const initUI = () => {
   });
   $('obDlg').addEventListener('cancel', () => finishOnboarding(false));
   showView('home');
+  // 試作（?trial=1）：トップに「まず1つ練習してみる」を出し、案内ダイアログは出さない。既定は現行のまま
+  if (new URLSearchParams(location.search).get('trial') === '1') {
+    document.body.classList.add('trial');
+    document.querySelectorAll('.trial-only').forEach((el) => { el.hidden = false; });
+    $('trialStart').addEventListener('click', () => {
+      if (needsOnboarding()) { settings.clef = 'treble'; settings.ext = 1; onSettingsChanged(); }
+      startFromHome(1);
+    });
+    return;
+  }
   if (needsOnboarding()) {
     obShow(0);
     $('obDlg').showModal();
