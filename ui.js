@@ -221,7 +221,7 @@ const COVERS = [
 ];
 const JAZZ_COVERS = [['#1e1b4b', '#6366f1'], ['#0f172a', '#0ea5e9'], ['#3b0764', '#a855f7'], ['#1c1917', '#f59e0b'], ['#172554', '#22d3ee']];
 const coverOf = (song, i) =>
-  song.generated ? ['#f59e0b', '#fde68a', '✦'] : song.genre === 'jazz' ? [...JAZZ_COVERS[i % JAZZ_COVERS.length], '♫'] : [...COVERS[i % COVERS.length], '𝄞'];
+  song.generated ? ['#f59e0b', '#fde68a', '✦'] : song.genre === 'jazz' ? [...JAZZ_COVERS[i % JAZZ_COVERS.length], '♫'] : song.genre === 'technique' ? [...COVERS[(i + 1) % COVERS.length], '♬'] : [...COVERS[i % COVERS.length], '𝄞'];
 
 const renderSongLib = () => {
   ensureSightSongs();
