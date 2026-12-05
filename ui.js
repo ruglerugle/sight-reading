@@ -58,14 +58,18 @@ const startFromHome = (mode) => {
   showView('play');
 };
 
-const openSong = (id) => {
+// step を渡すと、その段階から始める（トップのバイエル第61番の入口は「フレーズ1：右手」から）
+const openSong = (id, step) => {
   const song = songById(id);
-  progress.song = { id: song.id, step: firstOpenStep(song) };
+  const start = Number.isInteger(step) ? step : firstOpenStep(song);
+  progress.song = { id: song.id, step: start };
   if (progress.mode === 'song') {
     buildKeyboard();
-    startSongStep(firstOpenStep(song));
+    startSongStep(start);
   } else {
+    songEntryStep = start;
     startStage('song');
+    songEntryStep = null; // 曲モードに入れなかったときに、あとで別の入り方へ残さない
   }
   showView('play');
 };
@@ -314,7 +318,7 @@ const initUI = () => {
     const start = t.closest('[data-start]');
     if (start) return startFromHome(start.dataset.start);
     const sc = t.closest('[data-song]');
-    if (sc) return openSong(sc.dataset.song);
+    if (sc) return openSong(sc.dataset.song, sc.dataset.step === undefined ? undefined : Number(sc.dataset.step));
     const pw = t.closest('[data-paywall]');
     if (pw) return openPaywall(pw.dataset.paywall);
     const close = t.closest('[data-close]');
