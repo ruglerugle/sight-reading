@@ -1014,6 +1014,8 @@ const followDemo = (h, origin, spb) => {
 };
 
 // ---- 曲モードに入る・出る ----
+// トップの入口（data-step 付き）から開くときだけ、決めた段階から始める（1回で消える）
+let songEntryStep = null;
 const enterSong = () => {
   ensureSightSongs();
   $('songPanel').hidden = false;
@@ -1021,7 +1023,9 @@ const enterSong = () => {
   const song = currentSong();
   // 「練習を続ける」や練習のタブから入るときも、前回の段階（前は右手から始まっていた）ではなく、両手の段階から始める
   if (!progress.song) progress.song = { id: song.id, step: 0 };
-  startSongStep(firstOpenStep(song));
+  const entry = songEntryStep;
+  songEntryStep = null;
+  startSongStep(entry ?? firstOpenStep(song));
 };
 
 const exitSong = () => {
