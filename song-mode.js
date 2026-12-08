@@ -326,11 +326,15 @@ const FLOW_BEHIND = 2;       // いまの小節より前に描く小節の数
 const FLOW_AHEAD = 9;        // いまの小節より先に描く小節の数
 const FLOW_BOTH_H = 224;     // 大譜表の高さ（viewBox の単位）
 const FLOW_ONE_H = 116;      // 片手の譜表の高さ
+// song.roomy の曲（16分休符や3連符がつまった曲）は、小節を広げ、上下に余白を足して描く
+const FLOW_ROOMY_BEAT_W = 70;
+const FLOW_ROOMY_PAD = 14;
 
 const flowLayout = (c) => {
   const abs = [];
+  const beatW = c.song.roomy ? FLOW_ROOMY_BEAT_W : FLOW_BEAT_W;
   let x = 0;
-  c.lens.forEach((len, i) => { abs[i] = x; x += FLOW_MEASURE_PAD + len * FLOW_BEAT_W; });
+  c.lens.forEach((len, i) => { abs[i] = x; x += FLOW_MEASURE_PAD + len * beatW; });
   abs[c.lens.length] = x;
   return abs; // 小節 i の左端 = abs[i]、右端 = abs[i + 1]
 };
@@ -347,7 +351,8 @@ const renderSong = () => {
   const upper = shown.includes('rh') ? 'rh' : null;
   const lower = shown.find((h) => h !== 'rh') || null;
   const both = upper && lower;
-  const H = both ? FLOW_BOTH_H : FLOW_ONE_H;
+  const padY = song.roomy ? FLOW_ROOMY_PAD : 0;
+  const H = (both ? FLOW_BOTH_H : FLOW_ONE_H) + padY * 2;
   const lowerY = both ? 100 : 0;
   const abs = flowLayout(c);
   const ws = Math.max(step.range[0], r.viewMeasure - FLOW_BEHIND);
@@ -362,7 +367,7 @@ const renderSong = () => {
   };
   const finish = (host, x0, w) => {
     const svg = host.querySelector('svg');
-    svg.setAttribute('viewBox', `${x0} 0 ${w} ${H}`);
+    svg.setAttribute('viewBox', `${x0} ${-padY} ${w} ${H}`);
     svg.removeAttribute('width');
     svg.removeAttribute('height');
     svg.style.display = 'block';
@@ -519,7 +524,7 @@ const renderSong = () => {
   el.append(fixed, view);
 
   r.flow = {
-    H, fixedW: fixedW + 4, x0, trackW, pts: smooth, flowPts, ws, we, track, view, cur, fixed, lowerY, both,
+    H, padY, fixedW: fixedW + 4, x0, trackW, pts: smooth, flowPts, ws, we, track, view, cur, fixed, lowerY, both,
     trackStart: abs[step.range[0]], trackEnd: abs[step.range[1]],
     prev: r.flow ? r.flow.offset : null, offset: null,
   };
@@ -565,7 +570,7 @@ const placeCursor = (beat, showLine = true) => {
   set(off);
   f.cur.hidden = !showLine;
   f.cur.style.left = `${(xv - off) * k}px`;
-  f.cur.style.top = `${top + 22 * k}px`;
+  f.cur.style.top = `${top + (22 + f.padY) * k}px`;
   // 鍵盤も、いま弾く音（お手本の再生中は、いま鳴っている音）が見える位置に合わせる。
   // iPhone では曲の開始時に合わせても、あとで鍵盤の位置が戻ってしまうことがあるため、毎回確かめる（見えていれば動かさない）
   const evAt = r.demoBeat != null ? r.events.find((e) => e.t >= beat - 0.01) : r.events[r.pos];

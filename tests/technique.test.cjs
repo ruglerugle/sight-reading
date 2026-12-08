@@ -147,3 +147,11 @@ test('お手本：タイでつながったトリルは、最後の本体の音�
   const pl = plain[plain.length - 1];
   near(pl.time + pl.duration, 2 * 0.6);
 });
+
+test('roomy の曲だけ、小節を広げて描く', () => {
+  vm.runInContext(src.slice(src.indexOf('const FLOW_MEASURE_PAD'), src.indexOf('const renderSong = ')) + '
+this.flowLayout = flowLayout;', ctx);
+  const w = (extra) => ctx.flowLayout(A.compileSong(mk(['c5/w'], ['c3/w'], extra)))[1];
+  assert.equal(w({}), 34 + 4 * 38);
+  assert.equal(w({ roomy: true }), 34 + 4 * 70);
+});
