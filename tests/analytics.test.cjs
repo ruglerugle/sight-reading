@@ -112,3 +112,23 @@ test('wiring: start on a played key, complete at the last note, never from demo 
   assert.match(ui, /Analytics\.track\('paywall_view'\)/);
   assert.match(fs.readFileSync(require.resolve('../index.html'), 'utf8'), /<script src="analytics\.js\?v=2"><\/script>/);
 });
+
+test('same tab: opening link A then link B counts landing/start/complete once for each campaign', () => {
+  const data = new Map(); const sent = [];
+  const t = song(TARGET_SONG);
+  const visit = (search) => {
+    const a = create(env(search, data, sent));
+    a.track('landing'); a.track('landing');
+    a.trackSong('song_start', t, pace([0, 8]), false); a.trackSong('song_start', t, pace([0, 8]), false);
+    a.trackSong('song_complete', t, pace([0, 8]), false); a.trackSong('song_complete', t, pace([0, 8]), false);
+  };
+  visit('?utm_campaign=test-link');
+  visit('?utm_campaign=test-link'); // 再読み込み：増えない
+  visit('?utm_campaign=video-link');
+  visit('');                        // 同じタブで utm なしの再読み込み：増えない
+  for (const c of ['test-link', 'video-link']) {
+    assert.deepEqual(sent.filter(([, b]) => b.utm_campaign === c).map(([, b]) => b.event), ['landing', 'song_start', 'song_complete'], c);
+  }
+  assert.equal(sent.length, 6);
+  assert.ok(sent.every(([u, b]) => u === '/api/event' && Object.keys(b).length === 2));
+});

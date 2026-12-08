@@ -13,9 +13,12 @@ const IV_DOT = { 8: '2·3', 9: '4·5', 10: '6-8' };
 
 const currentView = () => document.body.dataset.view;
 
+// ひとつ前の画面。練習の画面を閉じたら、入る前の画面とスクロールの位置に戻す（いきなりホームの上に戻さない）
+let backTo = { view: 'home', y: 0 };
 const showView = (v) => {
   if (!VIEWS.includes(v)) return;
   const prev = currentView();
+  if (v === 'play' && prev && prev !== 'play') backTo = { view: prev, y: window.scrollY };
   // テンポの練習中に練習の画面を離れたら、メトロノームを止めてそのステップの最初に戻す
   if (prev === 'play' && v !== 'play' && songRun && songRun.tempo && songRun.state === 'play') {
     startSongStep(songRun.stepIdx);
@@ -42,19 +45,31 @@ const showView = (v) => {
   if (prev !== v) window.scrollTo(0, 0);
 };
 
+const goBack = () => {
+  const { view, y } = backTo;
+  showView(view);
+  window.scrollTo(0, y);
+  // 画面を描き直したあと、studio.js が道の一覧をたたむので、たたみ終わってからもう一度合わせる
+  requestAnimationFrame(() => window.scrollTo(0, y));
+};
+
 const startFromHome = (mode) => {
   startStage(mode);
   showView('play');
 };
 
-const openSong = (id) => {
+// step を渡すと、その段階から始める（トップのバイエル第61番の入口は「フレーズ1：右手」から）
+const openSong = (id, step) => {
   const song = songById(id);
-  progress.song = { id: song.id, step: firstOpenStep(song) };
+  const start = Number.isInteger(step) ? step : firstOpenStep(song);
+  progress.song = { id: song.id, step: start };
   if (progress.mode === 'song') {
     buildKeyboard();
-    startSongStep(firstOpenStep(song));
+    startSongStep(start);
   } else {
+    songEntryStep = start;
     startStage('song');
+    songEntryStep = null; // 曲モードに入れなかったときに、あとで別の入り方へ残さない
   }
   showView('play');
 };
@@ -303,7 +318,7 @@ const initUI = () => {
     const start = t.closest('[data-start]');
     if (start) return startFromHome(start.dataset.start);
     const sc = t.closest('[data-song]');
-    if (sc) return openSong(sc.dataset.song);
+    if (sc) return openSong(sc.dataset.song, sc.dataset.step === undefined ? undefined : Number(sc.dataset.step));
     const pw = t.closest('[data-paywall]');
     if (pw) return openPaywall(pw.dataset.paywall);
     const close = t.closest('[data-close]');
@@ -318,7 +333,7 @@ const initUI = () => {
   });
   $('settingsBtn').addEventListener('click', () => $('settingsDlg').showModal());
   $('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
-  $('playClose').addEventListener('click', () => { $('playMore').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); showView('home'); });
+  $('playClose').addEventListener('click', () => { $('playMore').hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); goBack(); });
   // 曲の情報・ミキサー・操作のヒントは、ⓘ を押したときだけ出す（練習の画面を一画面に収めるため）
   $('moreBtn').addEventListener('click', () => {
     const el = $('playMore');

@@ -602,6 +602,7 @@ body:not(.trial) .trial-only { display: none !important; }
     <div class="extras">
       <button type="button" class="tile" data-goto-view="songs" data-genre="sight"><span class="ic" style="background:#fff1d6">📅</span><span><b>今日の初見チャレンジ</b><small>毎日0時に新しい曲。はじめて見る楽譜を止まらずに。</small></span></button>
       <button type="button" class="tile" data-goto-view="songs"><span class="ic" style="background:#eeebfe">🎼</span><span><b>曲で練習する</b><small>クラシック・民謡・ジャズ。右手→左手→両手→テンポ。</small></span></button>
+      <button type="button" class="tile" data-song="beyer-op101-no61" data-step="0"><span class="ic" style="background:#e0f2fe">🎹</span><span><b>バイエル第61番（Op.101）</b><small>右手の最初の4小節から。4つの区切りを練習して、最後に通して弾く。</small></span></button>
       <button type="button" class="tile" data-goto-view="songs" data-genre="technique"><span class="ic" style="background:#e0f2fe">🎹</span><span><b>テクニックの道</b><small>装飾音・スタッカート・3連符・ジャズのリズム。1つずつ短い曲で。</small></span></button>
       <button type="button" class="tile" data-goto-view="songs" data-genre="original"><span class="ic" style="background:#fde2e4">🎶</span><span><b>オリジナル曲</b><small>元の曲の音源に合わせて練習。</small></span></button>
       <button type="button" class="tile" data-assess><span class="ic" style="background:#fff1d6">🎯</span><span><b>実力テスト</b><small id="assessLast">20問・約3分。いまの読譜の力をレベル1〜10で測り、合うステージまで開けます（無料）</small></span></button>
@@ -620,7 +621,7 @@ body:not(.trial) .trial-only { display: none !important; }
 <section id="playView" class="view" aria-label="練習">
   <div class="play">
     <div class="playbar">
-      <button type="button" class="icon" id="playClose" aria-label="ホームへ戻る">✕</button>
+      <button type="button" class="icon" id="playClose" aria-label="前の画面に戻る">✕</button>
       <div class="ttl"><b id="playTitle"></b><div class="prog" role="progressbar" aria-label="進み具合"><i id="playProg"></i></div></div>
       <div class="play-score" aria-live="off"><b id="playScore">0</b><small id="playSub">点</small></div>
       <button type="button" class="icon listen-btn" id="songListenBtn" aria-label="元の曲を聴く" title="元の曲を聴く" hidden>♪</button>
@@ -929,19 +930,19 @@ body:not(.trial) .trial-only { display: none !important; }
 </dialog>
 
 <script src="analytics.js?v=2"></script>
-<script src="songs.js?v=19"></script>
+<script src="songs.js?v=20"></script>
 <script src="game.js?v=12"></script>
 <script src="timing.js?v=2"></script>
 <script src="assess.js?v=1"></script>
 <script src="flow.js?v=4"></script>
-<script src="song-mode.js?v=32"></script>
+<script src="song-mode.js?v=35"></script>
 <script src="record-sync.js?v=1"></script>
 <script src="billing.js?v=12"></script>
-<script src="ui.js?v=12"></script>
+<script src="ui.js?v=15"></script>
 <script src="studio.js?v=1"></script>
 <script src="mixer.js?v=6"></script>
 <script src="demo.js?v=3"></script>
-<script src="piano.js?v=1"></script>
+<script src="piano.js?v=2"></script>
 <script>
 'use strict';
 const VF = Vex.Flow;

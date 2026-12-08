@@ -10,7 +10,7 @@ const KEY_ACC = { C: {}, Am: {}, G: { 3: 1 }, D: { 3: 1, 0: 1 }, F: { 6: -1 } };
 const TEMPO_WINDOW = 150; // テンポの判定：このミリ秒以内のずれならちょうど
 
 // [欄の名前, 見出し, 説明]。オリジナル曲（original: true。元の曲の音源つき）はジャンルに関係なく別の欄にまとめる
-const SONG_GENRES = [['sight', '初見チャレンジ（毎日かわる・自動作曲）'], ['classic', 'クラシック・民謡'], ['etude', '王道の練習曲（ブルグミュラー）'], ['technique', 'テクニックの道', '装飾音・スタッカート・3連符・ジャズのリズムと左手を、1つずつ短い曲で練習します。区切りごとに少しずつ難しくなります'], ['jazz', 'ジャズ（オリジナル練習曲）'], ['original', 'オリジナル曲', '元の曲の音源に合わせて練習']];
+const SONG_GENRES = [['sight', '初見チャレンジ（毎日かわる・自動作曲）'], ['classic', 'クラシック・民謡'], ['etude', '王道の練習曲（ブルグミュラー）'], ['beyer', 'バイエル（ピアノ教則本）'], ['technique', 'テクニックの道', '装飾音・スタッカート・3連符・ジャズのリズムと左手を、1つずつ短い曲で練習します。区切りごとに少しずつ難しくなります'], ['jazz', 'ジャズ（オリジナル練習曲）'], ['original', 'オリジナル曲', '元の曲の音源に合わせて練習']];
 const songGroupOf = (s) => (s.original ? 'original' : s.genre || 'classic');
 const HAND_SETS = { rh: ['rh'], lhs: ['lhs'], bothS: ['rh', 'lhs'], lh: ['lh'], both: ['rh', 'lh'] };
 const HAND_LABEL = { rh: '右手', lhs: '左手（簡易）', bothS: '両手（簡易）', lh: '左手', both: '両手' };
@@ -434,7 +434,8 @@ const renderSong = () => {
         if (many) group.beamNotes();
         t.addModifier(group, 0);
       }
-      if (n.orn) t.addModifier(new VF.Ornament({ tr: 'tr', mor: 'mordent', turn: 'turn' }[n.orn]), 0);
+      // VexFlow の 'mordent' は縦線のない記号（上の隣の音）。お手本は下の隣の音なので、縦線のある 'mordent_inverted' を使う
+      if (n.orn) t.addModifier(new VF.Ornament({ tr: 'tr', mor: 'mordent_inverted', turn: 'turn' }[n.orn]), 0);
       if (n.staccato) t.addModifier(new VF.Articulation('a.').setPosition(VF.Modifier.Position.ABOVE), 0);
       if (n.accent) t.addModifier(new VF.Articulation('a>').setPosition(VF.Modifier.Position.ABOVE), 0);
       sn.set(n, t);
@@ -1103,6 +1104,8 @@ const followDemo = (h, origin, spb) => {
 };
 
 // ---- 曲モードに入る・出る ----
+// トップの入口（data-step 付き）から開くときだけ、決めた段階から始める（1回で消える）
+let songEntryStep = null;
 const enterSong = () => {
   ensureSightSongs();
   $('songPanel').hidden = false;
@@ -1110,7 +1113,9 @@ const enterSong = () => {
   const song = currentSong();
   // 「練習を続ける」や練習のタブから入るときも、前回の段階（前は右手から始まっていた）ではなく、両手の段階から始める
   if (!progress.song) progress.song = { id: song.id, step: 0 };
-  startSongStep(firstOpenStep(song));
+  const entry = songEntryStep;
+  songEntryStep = null;
+  startSongStep(entry ?? firstOpenStep(song));
 };
 
 const exitSong = () => {
