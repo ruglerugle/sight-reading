@@ -10,7 +10,7 @@ const KEY_ACC = { C: {}, Am: {}, G: { 3: 1 }, D: { 3: 1, 0: 1 }, F: { 6: -1 } };
 const TEMPO_WINDOW = 150; // テンポの判定：このミリ秒以内のずれならちょうど
 
 // [欄の名前, 見出し, 説明]。オリジナル曲（original: true。元の曲の音源つき）はジャンルに関係なく別の欄にまとめる
-const SONG_GENRES = [['sight', '初見チャレンジ（毎日かわる・自動作曲）'], ['classic', 'クラシック・民謡'], ['etude', '王道の練習曲（ブルグミュラー）'], ['beyer', 'バイエル（ピアノ教則本）'], ['jazz', 'ジャズ（オリジナル練習曲）'], ['original', 'オリジナル曲', '元の曲の音源に合わせて練習']];
+const SONG_GENRES = [['sight', '初見チャレンジ（毎日かわる・自動作曲）'], ['classic', 'クラシック・民謡'], ['etude', '王道の練習曲（ブルグミュラー）'], ['beyer', 'バイエル（ピアノ教則本）'], ['technique', 'テクニックの道', '装飾音・スタッカート・3連符・ジャズのリズムと左手を、1つずつ短い曲で練習します。区切りごとに少しずつ難しくなります'], ['jazz', 'ジャズ（オリジナル練習曲）'], ['original', 'オリジナル曲', '元の曲の音源に合わせて練習']];
 const songGroupOf = (s) => (s.original ? 'original' : s.genre || 'classic');
 const HAND_SETS = { rh: ['rh'], lhs: ['lhs'], bothS: ['rh', 'lhs'], lh: ['lh'], both: ['rh', 'lh'] };
 const HAND_LABEL = { rh: '右手', lhs: '左手（簡易）', bothS: '両手（簡易）', lh: '左手', both: '両手' };
@@ -21,21 +21,70 @@ const parsePitch = (s) => {
   return { step: Number(m[3]) * 7 + LETTERS.indexOf(m[1]), acc: m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0 };
 };
 
+// 音符 1 つの書き方：{前打音}音/長さ[.][t][~][!記号…]
+//   t＝3連符（8t は 1/3 拍、qt は 2/3 拍。付点とは併用しない）
+//   {d5} {b4 d5}＝前打音（拍に数えない・判定しない）
+//   !tr !mor !turn＝トリル・モルデント・ターン、!st !ac＝スタッカート・アクセント（本体の長さのまま）
+const ORNAMENTS = ['tr', 'mor', 'turn'];
+const ARTICULATIONS = ['st', 'ac'];
 const parseToken = (tok) => {
-  const m = /^(\(([^)]+)\)|r|[a-g][#b]?\d)\/(w|h|q|8|16)(\.?)(~?)$/.exec(tok);
+  const m = /^(?:\{([^{}]*)\})?(\(([^)]+)\)|r|[a-g][#b]?\d)\/(w|h|q|8|16)(\.?)(t?)(~?)((?:![a-z]+)*)$/.exec(tok);
   if (!m) throw new Error(`音符の書き方が違います: ${tok}`);
-  const rest = m[1] === 'r';
-  const keys = rest ? [] : (m[2] ? m[2].trim().split(/\s+/) : [m[1]]).map(parsePitch).sort((a, b) => a.step - b.step);
-  const dots = m[4] ? 1 : 0;
-  return { keys, rest, dur: m[3], dots, beats: SONG_DUR[m[3]] * (dots ? 1.5 : 1), tie: m[5] === '~' };
+  const rest = m[2] === 'r';
+  const keys = rest ? [] : (m[3] ? m[3].trim().split(/\s+/) : [m[2]]).map(parsePitch).sort((a, b) => a.step - b.step);
+  const dots = m[5] ? 1 : 0;
+  const tuplet = m[6] === 't';
+  if (tuplet && dots) throw new Error(`3連符と付点は一緒に使えません: ${tok}`);
+  const graces = m[1] === undefined ? [] : m[1].trim().split(/\s+/).filter(Boolean).map(parsePitch);
+  if (m[1] !== undefined && (!graces.length || graces.length > 3)) throw new Error(`前打音は1〜3音で書きます: ${tok}`);
+  const marks = m[8] ? m[8].slice(1).split('!') : [];
+  marks.forEach((x) => { if (!ORNAMENTS.includes(x) && !ARTICULATIONS.includes(x)) throw new Error(`記号の書き方が違います（!${x}）: ${tok}`); });
+  if (new Set(marks).size !== marks.length) throw new Error(`同じ記号が重なっています: ${tok}`);
+  const orns = marks.filter((x) => ORNAMENTS.includes(x));
+  if (orns.length > 1) throw new Error(`トリル・モルデント・ターンは1つだけ付けられます: ${tok}`);
+  if (rest && (graces.length || marks.length)) throw new Error(`休符には前打音・記号を付けられません: ${tok}`);
+  if (orns.length && keys.length > 1) throw new Error(`トリル・モルデント・ターンは和音に付けられません: ${tok}`);
+  const dur = m[4];
+  return {
+    keys, rest, dur, dots, tuplet, graces, orn: orns[0] || null,
+    staccato: marks.includes('st'), accent: marks.includes('ac'),
+    beats: SONG_DUR[dur] * (dots ? 1.5 : 1) * (tuplet ? 2 / 3 : 1), tie: m[7] === '~',
+  };
 };
 
-// 実際に鳴らす拍の位置：スウィングの曲は、拍の裏の8分音符を拍の2/3の位置にずらす
-const playBeat = (song, t) => {
-  if (!song.swing) return t;
+// 飾りの音（トリル・モルデント・ターン）の並び：[{ key, at, dur }]（at・dur は本体の頭からの拍）。調号の中の隣の音を使う
+const ornamentSeq = (n, keyName) => {
+  if (!n.orn || n.rest || n.keys.length !== 1) return null;
+  const main = n.keys[0];
+  const acc = KEY_ACC[keyName] || {};
+  const near = (d) => { const step = main.step + d; return { step, acc: acc[((step % 7) + 7) % 7] || 0 }; };
+  const up = near(1);
+  const low = near(-1);
+  const total = n.beats;
+  if (n.orn === 'tr') {
+    const slot = Math.min(0.125, total / 3);
+    let k = Math.max(1, Math.floor(total / slot + 1e-9));
+    if (k % 2 === 0) k -= 1; // 最後は本体の音で終わる
+    return Array.from({ length: k }, (_, i) => ({ key: i % 2 ? up : main, at: i * slot, dur: i === k - 1 ? total - i * slot : slot }));
+  }
+  if (n.orn === 'mor') {
+    const slot = Math.min(0.125, total / 3);
+    return [{ key: main, at: 0, dur: slot }, { key: low, at: slot, dur: slot }, { key: main, at: 2 * slot, dur: total - 2 * slot }];
+  }
+  const slot = Math.min(0.125, total / 4);
+  return [{ key: up, at: 0, dur: slot }, { key: main, at: slot, dur: slot }, { key: low, at: 2 * slot, dur: slot }, { key: main, at: 3 * slot, dur: total - 3 * slot }];
+};
+
+// 実際に鳴らす拍の位置：スウィングの曲は、拍の裏の8分音符を拍の2/3の位置にずらす（3連符は、そのままの位置）
+// straight が true（3連符）なら、はねさせない
+const playBeat = (song, t, straight = false) => {
+  if (!song.swing || straight) return t;
   const beat = Math.floor(t + 1e-9);
   return Math.abs(t - beat - 0.5) < 1e-6 ? beat + 2 / 3 : t;
 };
+
+// イベント（同じ時刻に弾く音のまとまり）を実際に鳴らす拍の位置。3連符の音は、スウィングでもはねさせない
+const evBeat = (song, e) => playBeat(song, e.t, e.notes.some((n) => n.tuplet));
 
 const sameKeys = (a, b) => a.length === b.length && a.every((k, i) => k.step === b[i].step && k.acc === b[i].acc);
 
@@ -46,12 +95,21 @@ const compileSong = (song) => {
     let t = 0;
     const out = [];
     measures.forEach((ms, measure) => {
-      // 和音 "(c3 e3)/h" は中に空白があるので、かっこごと1つに数える
-      ms.match(/\([^)]*\)\S*|\S+/g).forEach((tok) => {
+      // 和音 "(c3 e3)/h" と前打音 "{b4 d5}c5/q" は中に空白があるので、かっこごと1つに数える
+      ms.match(/(?:\{[^}]*\})?(?:\([^)]*\)\S*|\S+)/g).forEach((tok) => {
         const n = { ...parseToken(tok), hand, measure, t };
         t += n.beats;
         out.push(n);
       });
+      // 同じ長さの3連符が3つ続いたら1組（小節をまたがない）
+      const inMeasure = out.filter((n) => n.measure === measure);
+      for (let i = 0; i < inMeasure.length; i++) {
+        if (!inMeasure[i].tuplet) continue;
+        const grp = inMeasure.slice(i, i + 3);
+        if (grp.length < 3 || !grp.every((n) => n.tuplet && n.dur === grp[0].dur)) throw new Error(`${measure + 1}小節目: 3連符は同じ長さを3つ続けて書きます`);
+        grp.forEach((n) => { n.tupGroup = grp; });
+        i += 2;
+      }
     });
     // タイでつながった後ろの音は弾き直さない
     out.forEach((n, i) => { n.cont = i > 0 && out[i - 1].tie && !n.rest && sameKeys(out[i - 1].keys, n.keys); });
@@ -70,7 +128,7 @@ const compileSong = (song) => {
   const lhs = lens.map((len, measure) => {
     const first = lh.find((n) => n.measure === measure && !n.rest);
     const [, dur, dots] = BEATS_TO_DUR.find(([b]) => Math.abs(b - len) < 1e-6) || [len, 'q', 0];
-    return { keys: first ? [first.keys[0]] : [], rest: !first, dur, dots, beats: len, tie: false, cont: false, hand: 'lhs', measure, t: starts[measure] };
+    return { keys: first ? [first.keys[0]] : [], rest: !first, dur, dots, beats: len, tie: false, cont: false, hand: 'lhs', measure, t: starts[measure], tuplet: false, graces: [], orn: null, staccato: false, accent: false };
   });
   const c = { song, rh, lh, lhs, lens, starts };
   compiledSongs.set(song.id, c);
@@ -268,11 +326,15 @@ const FLOW_BEHIND = 2;       // いまの小節より前に描く小節の数
 const FLOW_AHEAD = 9;        // いまの小節より先に描く小節の数
 const FLOW_BOTH_H = 224;     // 大譜表の高さ（viewBox の単位）
 const FLOW_ONE_H = 116;      // 片手の譜表の高さ
+// song.roomy の曲（16分休符や3連符がつまった曲）は、小節を広げ、上下に余白を足して描く
+const FLOW_ROOMY_BEAT_W = 70;
+const FLOW_ROOMY_PAD = 14;
 
 const flowLayout = (c) => {
   const abs = [];
+  const beatW = c.song.roomy ? FLOW_ROOMY_BEAT_W : FLOW_BEAT_W;
   let x = 0;
-  c.lens.forEach((len, i) => { abs[i] = x; x += FLOW_MEASURE_PAD + len * FLOW_BEAT_W; });
+  c.lens.forEach((len, i) => { abs[i] = x; x += FLOW_MEASURE_PAD + len * beatW; });
   abs[c.lens.length] = x;
   return abs; // 小節 i の左端 = abs[i]、右端 = abs[i + 1]
 };
@@ -289,7 +351,8 @@ const renderSong = () => {
   const upper = shown.includes('rh') ? 'rh' : null;
   const lower = shown.find((h) => h !== 'rh') || null;
   const both = upper && lower;
-  const H = both ? FLOW_BOTH_H : FLOW_ONE_H;
+  const padY = song.roomy ? FLOW_ROOMY_PAD : 0;
+  const H = (both ? FLOW_BOTH_H : FLOW_ONE_H) + padY * 2;
   const lowerY = both ? 100 : 0;
   const abs = flowLayout(c);
   const ws = Math.max(step.range[0], r.viewMeasure - FLOW_BEHIND);
@@ -304,7 +367,7 @@ const renderSong = () => {
   };
   const finish = (host, x0, w) => {
     const svg = host.querySelector('svg');
-    svg.setAttribute('viewBox', `${x0} 0 ${w} ${H}`);
+    svg.setAttribute('viewBox', `${x0} ${-padY} ${w} ${H}`);
     svg.removeAttribute('width');
     svg.removeAttribute('height');
     svg.style.display = 'block';
@@ -343,7 +406,7 @@ const renderSong = () => {
   const ticksFor = (hand, measure, clef) => {
     const notes = c[hand].filter((n) => n.measure === measure);
     const state = new Map(); // 小節の中でついた臨時記号
-    return notes.map((n) => {
+    const ticks = notes.map((n) => {
       const keys = n.rest ? [clef === 'treble' ? 'b/4' : 'd/3'] : n.keys.map((k) => vfKey(k.step, k.acc));
       const t = new VF.StaveNote({ clef, keys, duration: `${n.dur}${n.dots ? 'd' : ''}${n.rest ? 'r' : ''}` });
       if (n.dots) VF.Dot.buildAndAttach([t], { all: true });
@@ -362,9 +425,37 @@ const renderSong = () => {
         t.setStyle({ fillStyle: color, strokeStyle: color });
         t.setLedgerLineStyle({ fillStyle: color, strokeStyle: color });
       }
+      // 前打音・記号（本体の音のあとに付ける。描き方は VexFlow 4.2.2）
+      const graces = n.graces || [];
+      if (graces.length) {
+        const many = graces.length > 1;
+        const gns = graces.map((k) => {
+          const g = new VF.GraceNote({ keys: [vfKey(k.step, k.acc)], duration: many ? '16' : '8', clef, slash: !many });
+          const cur = keyAcc[k.step % 7] || 0;
+          if (k.acc !== cur) g.addModifier(new VF.Accidental(k.acc === 1 ? '#' : k.acc === -1 ? 'b' : 'n'), 0);
+          return g;
+        });
+        const group = new VF.GraceNoteGroup(gns, true);
+        if (many) group.beamNotes();
+        t.addModifier(group, 0);
+      }
+      // VexFlow の 'mordent' は縦線のない記号（上の隣の音）。お手本は下の隣の音なので、縦線のある 'mordent_inverted' を使う
+      if (n.orn) t.addModifier(new VF.Ornament({ tr: 'tr', mor: 'mordent_inverted', turn: 'turn' }[n.orn]), 0);
+      if (n.staccato) t.addModifier(new VF.Articulation('a.').setPosition(VF.Modifier.Position.ABOVE), 0);
+      if (n.accent) t.addModifier(new VF.Articulation('a>').setPosition(VF.Modifier.Position.ABOVE), 0);
       sn.set(n, t);
       return t;
     });
+    // 3連符：3つで1組。8分は旗（連桁）に数字だけ、4分は括弧つき（VexFlow の Tuplet は、音符を作ったあと・Voice に入れる前に作る）
+    const seen = new Set();
+    ticks.tuplets = [];
+    notes.forEach((n) => {
+      if (!n.tupGroup || seen.has(n.tupGroup)) return;
+      seen.add(n.tupGroup);
+      const bracketed = n.dur !== '8' && n.dur !== '16';
+      ticks.tuplets.push(new VF.Tuplet(n.tupGroup.map((x) => sn.get(x)), { num_notes: 3, notes_occupied: 2, bracketed }));
+    });
+    return ticks;
   };
 
   for (let measure = ws; measure < we; measure++) {
@@ -384,14 +475,15 @@ const renderSong = () => {
       const voice = new VF.Voice({ num_beats: 4, beat_value: 4 }).setMode(VF.Voice.Mode.SOFT);
       voice.addTickables(ticks);
       const beams = VF.Beam.generateBeams(ticks, { groups: VF.Beam.getDefaultBeamGroups(song.time) });
-      return { ...s, voice, beams };
+      return { ...s, voice, beams, tuplets: ticks.tuplets };
     });
     const fmt = new VF.Formatter();
     voices.forEach(({ voice }) => fmt.joinVoices([voice]));
     fmt.format(voices.map((v) => v.voice), Math.max(40, voices[0].stave.getNoteEndX() - sx - 12));
-    voices.forEach(({ voice, stave, beams }) => {
+    voices.forEach(({ voice, stave, beams, tuplets }) => {
       voice.draw(ctx, stave);
       beams.forEach((bm) => bm.setContext(ctx).draw());
+      tuplets.forEach((tp) => tp.setContext(ctx).draw());
     });
     // 小節の頭・音符・小節の終わりの位置（曲の頭からの x）
     pts.push([c.starts[measure], abs[measure] + (sx - x) - 6]);
@@ -432,7 +524,7 @@ const renderSong = () => {
   el.append(fixed, view);
 
   r.flow = {
-    H, fixedW: fixedW + 4, x0, trackW, pts: smooth, flowPts, ws, we, track, view, cur, fixed, lowerY, both,
+    H, padY, fixedW: fixedW + 4, x0, trackW, pts: smooth, flowPts, ws, we, track, view, cur, fixed, lowerY, both,
     trackStart: abs[step.range[0]], trackEnd: abs[step.range[1]],
     prev: r.flow ? r.flow.offset : null, offset: null,
   };
@@ -478,7 +570,7 @@ const placeCursor = (beat, showLine = true) => {
   set(off);
   f.cur.hidden = !showLine;
   f.cur.style.left = `${(xv - off) * k}px`;
-  f.cur.style.top = `${top + 22 * k}px`;
+  f.cur.style.top = `${top + (22 + f.padY) * k}px`;
   // 鍵盤も、いま弾く音（お手本の再生中は、いま鳴っている音）が見える位置に合わせる。
   // iPhone では曲の開始時に合わせても、あとで鍵盤の位置が戻ってしまうことがあるため、毎回確かめる（見えていれば動かさない）
   const evAt = r.demoBeat != null ? r.events.find((e) => e.t >= beat - 0.01) : r.events[r.pos];
@@ -796,7 +888,7 @@ const startTempo = () => {
     const rel = (((b - down) % mLen) + mLen) % mLen;
     songClick(audio0 + b * spb, rel < 1e-6 || mLen - rel < 1e-6);
   }
-  const expected = r.events.flatMap((e) => e.keys.map((k) => ({ ...k, at: perf0 + playBeat(song, e.t) * spb * 1000, hit: false, miss: false })));
+  const expected = r.events.flatMap((e) => e.keys.map((k) => ({ ...k, at: perf0 + evBeat(song, e) * spb * 1000, hit: false, miss: false })));
   const byNote = new Map();
   expected.forEach((x) => { if (!byNote.has(x.note)) byNote.set(x.note, []); byNote.get(x.note).push(x); });
   r.tempo = {
@@ -823,7 +915,7 @@ const tempoTick = () => {
     if (!x.hit && !x.miss && now > x.at + TEMPO_WINDOW) { x.miss = true; T.misses++; r.combo = 0; }
   });
   const ms = T.spb * 1000;
-  const cur = r.events.findIndex((e) => T.perf0 + playBeat(r.song, e.t) * ms + TEMPO_WINDOW >= now);
+  const cur = r.events.findIndex((e) => T.perf0 + evBeat(r.song, e) * ms + TEMPO_WINDOW >= now);
   r.pos = cur < 0 ? r.events.length : cur;
   // 1拍先を見て、次のフレーズに切り替える
   const beat = (now - T.perf0) / ms;
@@ -930,7 +1022,7 @@ const playSongDemo = () => {
   const spb = 60 / ((r.song.tempo * pct) / 100);
   if (!piano) {
     if (!r.events.length) return;
-    const at = (e) => (playBeat(r.song, e.t) - r.events[0].t) * spb;
+    const at = (e) => (playBeat(r.song, e.t, (e.notes || []).some((n) => n.tuplet)) - r.events[0].t) * spb;
     followDemo(Demo.play($('demoBtn'), {
       ctx, out, len: at(r.events[r.events.length - 1]) + 1.5,
       schedule: (bus, start, from) => r.events.forEach((e) => {
@@ -942,10 +1034,13 @@ const playSongDemo = () => {
   const range = r.loopRange || r.step.range;
   const fromBeat = r.c.starts[range[0]];
   const toBeat = r.c.starts[range[1]] ?? r.c.lens.reduce((sum, n) => sum + n, 0);
+  const midiOf = (k) => stepToMidi(k.step, k.acc);
   const hands = HAND_SETS[r.step.hands].map((h) => r.c[h].map((n) => ({
-    ...n, midis: n.keys.map((k) => stepToMidi(k.step, k.acc)),
+    ...n, midis: n.keys.map(midiOf),
+    graceMidis: (n.graces || []).map(midiOf),
+    ornSeq: (ornamentSeq(n, r.song.key) || []).map((o) => ({ midi: midiOf(o.key), at: o.at, dur: o.dur })),
   })));
-  const notes = WarmPiano.plan(hands, fromBeat, toBeat, (beat) => playBeat(r.song, beat) * spb);
+  const notes = WarmPiano.plan(hands, fromBeat, toBeat, (beat, n) => playBeat(r.song, beat, !!(n && n.tuplet)) * spb);
   if (!notes.length) return;
   piano.preload(notes.map((n) => n.midi));
   const len = Math.max(...notes.map((n) => n.time + n.duration + WarmPiano.releaseOf(n.midi))) + .5;

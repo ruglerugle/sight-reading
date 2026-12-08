@@ -603,6 +603,7 @@ body:not(.trial) .trial-only { display: none !important; }
       <button type="button" class="tile" data-goto-view="songs" data-genre="sight"><span class="ic" style="background:#fff1d6">📅</span><span><b>今日の初見チャレンジ</b><small>毎日0時に新しい曲。はじめて見る楽譜を止まらずに。</small></span></button>
       <button type="button" class="tile" data-goto-view="songs"><span class="ic" style="background:#eeebfe">🎼</span><span><b>曲で練習する</b><small>クラシック・民謡・ジャズ。右手→左手→両手→テンポ。</small></span></button>
       <button type="button" class="tile" data-song="beyer-op101-no61" data-step="0"><span class="ic" style="background:#e0f2fe">🎹</span><span><b>バイエル第61番（Op.101）</b><small>右手の最初の4小節から。4つの区切りを練習して、最後に通して弾く。</small></span></button>
+      <button type="button" class="tile" data-goto-view="songs" data-genre="technique"><span class="ic" style="background:#e0f2fe">🎹</span><span><b>テクニックの道</b><small>装飾音・スタッカート・3連符・ジャズのリズム。1つずつ短い曲で。</small></span></button>
       <button type="button" class="tile" data-goto-view="songs" data-genre="original"><span class="ic" style="background:#fde2e4">🎶</span><span><b>オリジナル曲</b><small>元の曲の音源に合わせて練習。</small></span></button>
       <button type="button" class="tile" data-assess><span class="ic" style="background:#fff1d6">🎯</span><span><b>実力テスト</b><small id="assessLast">20問・約3分。いまの読譜の力をレベル1〜10で測り、合うステージまで開けます（無料）</small></span></button>
       <button type="button" class="tile" data-start="free"><span class="ic" style="background:#dcfce7">∞</span><span><b>自由練習</b><small>単音が終わりなく出ます。ウォーミングアップに。</small></span></button>
@@ -934,14 +935,14 @@ body:not(.trial) .trial-only { display: none !important; }
 <script src="timing.js?v=2"></script>
 <script src="assess.js?v=1"></script>
 <script src="flow.js?v=4"></script>
-<script src="song-mode.js?v=34"></script>
+<script src="song-mode.js?v=35"></script>
 <script src="record-sync.js?v=1"></script>
 <script src="billing.js?v=12"></script>
-<script src="ui.js?v=14"></script>
+<script src="ui.js?v=15"></script>
 <script src="studio.js?v=1"></script>
 <script src="mixer.js?v=6"></script>
 <script src="demo.js?v=3"></script>
-<script src="piano.js?v=1"></script>
+<script src="piano.js?v=2"></script>
 <script>
 'use strict';
 const VF = Vex.Flow;
@@ -2278,6 +2279,7 @@ window.addEventListener('resize', () => { render(); syncKbScroll(); });
 <!-- オリジナル曲の入り口 -->
 <script>
 // オリジナル曲がない（どれも非公開の）ときは、ホームの入り口を隠す
+if (!SONGS.some((s) => s.genre === 'technique')) document.querySelectorAll('.tile[data-genre="technique"]').forEach((el) => { el.hidden = true; el.style.display = 'none'; });
 if (!SONGS.some((s) => s.original)) document.querySelectorAll('.tile[data-genre="original"]').forEach((el) => { el.hidden = true; el.style.display = 'none'; });
 </script>
 </body>
