@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://piano-trainer.habatakijuku.com/</loc><lastmod>2026-10-30</lastmod></url>
+  <url><loc>https://piano-trainer.habatakijuku.com/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://piano-trainer.habatakijuku.com/guide/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://piano-trainer.habatakijuku.com/guide/gakufu-yomikata/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://piano-trainer.habatakijuku.com/guide/shoken-renshu/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://piano-trainer.habatakijuku.com/guide/midi-piano-browser/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://piano-trainer.habatakijuku.com/guide/beyer-61/</loc><lastmod>2026-12-08</lastmod></url>
 </urlset>

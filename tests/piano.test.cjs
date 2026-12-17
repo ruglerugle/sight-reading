@@ -46,7 +46,7 @@ test('network error resolves to fallback without rejection; decoded cache bound'
 });
 test('inline scripts and changed scripts parse',()=>{
  for(const f of ['piano.js','demo.js','song-mode.js'])new vm.Script(fs.readFileSync(require.resolve('../'+f),'utf8'));
- const html=fs.readFileSync(require.resolve('../index.html'),'utf8');for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){if(m[0].startsWith("<script type=\"application/ld+json\">"))JSON.parse(m[1]);else new vm.Script(m[1]);}
  assert.ok(html.includes('playPiano(m);'));assert.ok(fs.readFileSync(require.resolve('../game.js'),'utf8').includes('beep('));
 });
 test('missing or failed recorder module leaves interactive audio and the legacy score demo working',()=>{
