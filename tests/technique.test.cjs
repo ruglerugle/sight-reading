@@ -11,7 +11,7 @@ const head = src.slice(0, src.indexOf('// ---- 記録 ----'));
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
 const stepToMidi = (step, acc) => (Math.floor(step / 7) + 1) * 12 + LETTER_PC[step % 7] + acc;
 const ctx = vm.createContext({ LETTERS: ['c', 'd', 'e', 'f', 'g', 'a', 'b'], stepToMidi });
-vm.runInContext(head + '\nthis.api = { parseToken, compileSong, buildEvents, evBeat, playBeat, ornamentSeq };', ctx);
+vm.runInContext(head + '\nthis.api = { parseToken, compileSong, buildEvents, evBeat, playBeat, ornamentSeq, isPaceDeco, isTempoDeco };', ctx);
 const A = ctx.api;
 let seq = 0;
 const mk = (rh, lh, extra = {}) => ({ id: `t${seq++}`, title: 't', key: 'C', time: '4/4', tempo: 100, rh, lh, phrases: [[0, rh.length]], ...extra });
@@ -153,4 +153,43 @@ test('roomy の曲だけ、小節を広げて描く', () => {
   const w = (extra) => ctx.flowLayout(A.compileSong(mk(['c5/w'], ['c3/w'], extra)))[1];
   assert.equal(w({}), 34 + 4 * 38);
   assert.equal(w({ roomy: true }), 34 + 4 * 70);
+});
+
+const same = (midi, k) => midi === midiOf(k);
+
+test('自分のペース：楽譜どおりに弾いた飾りの音はミスにせず、関係のない音はミスのまま', () => {
+  const song = mk(['{d5}c5/q e5/q!tr g5/q a5/q', 'c5/w!tr', 'c5/q r/q r/h'], ['c3/w', 'c3/q e3/q g3/q e3/q', 'c3/w']);
+  const evs = A.buildEvents(A.compileSong(song), 'both', [0, 3]);
+  const deco = (pos, midi) => A.isPaceDeco(evs, pos, midi, 'C', same);
+  assert.equal(deco(0, 74), true); // 前打音のレ
+  assert.equal(deco(1, 74), false); // 本体のあとのレは、ちがう音
+  assert.equal(deco(2, 77), true); // ミのトリルの上の隣（ファ）
+  assert.equal(deco(2, 76), true); // トリルでもう一度弾く本体
+  assert.equal(deco(0, 66), false);
+  assert.equal(deco(2, 66), false);
+  // 左手が動く間も、次の小節の頭までも、長いトリルは続けてよい
+  const next = evs.findIndex((e) => e.t === 8);
+  assert.equal(deco(next - 1, 74), true);
+  assert.equal(deco(next, 74), true);
+});
+
+test('テンポ：前打音は直前だけ、飾りは本体が伸びている間だけ', () => {
+  const song = mk(['r/q {d5}c5/q r/q e5/q!tr', 'r/w'], ['r/w', 'r/w']);
+  const evs = A.buildEvents(A.compileSong(song), 'rh', [0, 2]);
+  const deco = (beat, midi) => A.isTempoDeco(evs, beat, midi, 'C', same, (e) => e.t, 0.2);
+  assert.equal(deco(0.9, 74), true);
+  assert.equal(deco(0.2, 74), false); // 早すぎる前打音
+  assert.equal(deco(1.5, 74), false); // 本体のあと
+  assert.equal(deco(3.5, 77), true);
+  assert.equal(deco(4.5, 77), false); // トリルが終わったあと
+  assert.equal(deco(3.5, 66), false);
+});
+
+test('3連符が続いても拍の誤差がたまらず、お手本に前の区切りの音が入り込まない', () => {
+  const bar = 'c5/8t d5/8t e5/8t c5/8t d5/8t e5/8t c5/8t d5/8t e5/8t c5/8t d5/8t e5/8t';
+  const c = A.compileSong(mk(Array(40).fill(bar), Array(40).fill('c3/w')));
+  c.starts.forEach((t, i) => assert.equal(t, i * 4));
+  c.rh.filter((n) => Math.abs(n.t - Math.round(n.t)) < 1e-6).forEach((n) => assert.equal(n.t, Math.round(n.t)));
+  const hand = c.rh.map((n) => ({ ...n, midis: n.keys.map(midiOf) }));
+  for (let m = 1; m < 40; m++) assert.equal(W.plan([hand], m * 4, m * 4 + 4, (b) => b).length, 12);
 });

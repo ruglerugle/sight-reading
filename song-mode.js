@@ -9,8 +9,8 @@ const BEATS_TO_DUR = [[4, 'w', 0], [3, 'h', 1], [2, 'h', 0], [1.5, 'q', 1], [1, 
 const KEY_ACC = { C: {}, Am: {}, G: { 3: 1 }, D: { 3: 1, 0: 1 }, F: { 6: -1 } };
 const TEMPO_WINDOW = 150; // テンポの判定：このミリ秒以内のずれならちょうど
 
-// [欄の名前, 見出し, 説明]。オリジナル曲（original: true。元の曲の音源つき）はジャンルに関係なく別の欄にまとめる
-const SONG_GENRES = [['sight', '初見チャレンジ（毎日かわる・自動作曲）'], ['classic', 'クラシック・民謡'], ['etude', '王道の練習曲（ブルグミュラー）'], ['beyer', 'バイエル（ピアノ教則本）'], ['technique', 'テクニックの道', '装飾音・スタッカート・3連符・ジャズのリズムと左手を、1つずつ短い曲で練習します。区切りごとに少しずつ難しくなります'], ['jazz', 'ジャズ（オリジナル練習曲）'], ['original', 'オリジナル曲', '元の曲の音源に合わせて練習']];
+// [欄の名前, 見出し, 説明]。オリジナル曲（original: true。元の曲の音源つきのものもある）はジャンルに関係なく別の欄にまとめる
+const SONG_GENRES = [['sight', '初見チャレンジ（毎日かわる・自動作曲）'], ['classic', 'クラシック・民謡'], ['etude', '王道の練習曲（ブルグミュラー）'], ['beyer', 'バイエル（ピアノ教則本）'], ['technique', 'テクニックの道', '装飾音・スタッカート・3連符・ジャズのリズムと左手を、1つずつ短い曲で練習します。区切りごとに少しずつ難しくなります'], ['jazz', 'ジャズ（オリジナル練習曲）'], ['original', 'オリジナル曲', 'はばたき塾のオリジナル。音源つきの曲は、元の曲に合わせて練習できます']];
 const songGroupOf = (s) => (s.original ? 'original' : s.genre || 'classic');
 const HAND_SETS = { rh: ['rh'], lhs: ['lhs'], bothS: ['rh', 'lhs'], lh: ['lh'], both: ['rh', 'lh'] };
 const HAND_LABEL = { rh: '右手', lhs: '左手（簡易）', bothS: '両手（簡易）', lh: '左手', both: '両手' };
@@ -98,7 +98,8 @@ const compileSong = (song) => {
       // 和音 "(c3 e3)/h" と前打音 "{b4 d5}c5/q" は中に空白があるので、かっこごと1つに数える
       ms.match(/(?:\{[^}]*\})?(?:\([^)]*\)\S*|\S+)/g).forEach((tok) => {
         const n = { ...parseToken(tok), hand, measure, t };
-        t += n.beats;
+        // 3連符（1/3拍）の誤差がたまると、前の区切りの音が次の区切りに入り込むので、1/48拍の目盛りにそろえる
+        t = Math.round((t + n.beats) * 48) / 48;
         out.push(n);
       });
       // 同じ長さの3連符が3つ続いたら1組（小節をまたがない）
@@ -149,6 +150,24 @@ const buildEvents = (c, hands, [a, b]) => {
     .sort((x, y) => x.t - y.t)
     .map((e) => ({ ...e, keys: e.notes.flatMap((n) => n.keys.map((k) => ({ ...k, midi: stepToMidi(k.step, k.acc), note: n }))).sort((x, y) => x.midi - y.midi) }));
 };
+// ---- 飾りの音（前打音・トリル・モルデント・ターン）は判定しない。楽譜どおりに弾いた人を「ちがう音」にしないための見分け ----
+// same(midi, key)：弾いた音が key と同じ高さか（オクターブの設定は呼ぶ側の matches に任せる）
+const isGraceOf = (n, midi, same) => n.graces.some((k) => same(midi, k));
+const isOrnOf = (n, midi, keyName, same) => (ornamentSeq(n, keyName) || []).some((o) => same(midi, o.key));
+// 自分のペース：これから弾く音の前打音・飾りと、弾いたばかり（または、まだ伸びている・ちょうど終わった）音の飾り
+const isPaceDeco = (events, pos, midi, keyName, same) => {
+  const cur = events[pos];
+  return events.some((e, i) => i <= pos && e.notes.some((n) =>
+    (i === pos && isGraceOf(n, midi, same))
+    || ((i >= pos - 2 || n.t + n.beats > cur.t - 1e-6) && isOrnOf(n, midi, keyName, same))));
+};
+// テンポ：前打音は本体の直前、飾りは本体が伸びている間。beatOf(e)：鳴らす拍、beat：弾いた拍、win：ずれの許容（拍）
+const isTempoDeco = (events, beat, midi, keyName, same, beatOf, win) => events.some((e) => {
+  const d = beat - beatOf(e);
+  return e.notes.some((n) => (d >= -0.5 - win && d <= win && isGraceOf(n, midi, same))
+    || (d >= -win && d <= n.beats + win && isOrnOf(n, midi, keyName, same)));
+});
+
 const eventsSig = (evs) => evs.map((e) => `${e.t}:${e.keys.map((k) => k.midi).join(',')}`).join('|');
 
 // 練習のステップ：フレーズごとに 右手→左手（簡易）→両手（簡易）→左手→両手、つなげる、通し、テンポ
@@ -806,6 +825,7 @@ const paceNoteOn = (midi) => {
   const r = songRun;
   const ev = r.events[r.pos];
   if (!ev.keys.some((k) => matches(midi, k))) {
+    if (isPaceDeco(r.events, r.pos, midi, r.song.key, matches)) { flashKey(midi, 'ok'); return; }
     r.misses++;
     r.eventMisses++;
     flashKey(midi, 'ng');
@@ -965,6 +985,9 @@ const tempoNoteOn = (midi) => {
     if (x.hit || x.miss || !matches(midi, x) || Math.abs(now - x.at) > TEMPO_WINDOW) return;
     if (!best || Math.abs(now - x.at) < Math.abs(now - best.at)) best = x;
   });
+  // ターンは上の隣の音から始まるので、拍の頭で弾いたその音を、本体を弾いたものとして数える
+  if (!best) best = T.expected.find((x) => !x.hit && !x.miss && x.note.orn === 'turn' && Math.abs(now - x.at) <= TEMPO_WINDOW
+    && matches(midi, ornamentSeq(x.note, r.song.key)[0].key)) || null;
   if (best) {
     // ずれが ±50ms 以内なら Perfect（100点）、±150ms 以内なら Good（60点）。続けるとコンボ
     const dt = Math.round(now - best.at);
@@ -983,6 +1006,8 @@ const tempoNoteOn = (midi) => {
     const lag = Timing.label(dt);
     popJudge(perfect ? 'Perfect' : 'Good', perfect ? 'perfect' : 'good', `${lag}　${comboText(pts, r.combo)}`);
     setFeedback('ok', `○ ${lag}`);
+  } else if (isTempoDeco(r.events, (now - T.perf0) / (T.spb * 1000), midi, r.song.key, matches, (e) => evBeat(r.song, e), TEMPO_WINDOW / (T.spb * 1000))) {
+    flashKey(midi, 'ok');
   } else {
     T.wrong++;
     r.combo = 0;

@@ -23,7 +23,7 @@ const WarmPiano = (() => {
         last = notes[++j]; end = last.t + last.beats;
       }
       const start = Math.max(fromBeat, n.t), stop = Math.min(toBeat, end);
-      if (stop <= start) continue;
+      if (stop - start < 1e-6) continue;
       const velocity = clamp((n.velocity ?? 0.62) + (n.accent ? 0.2 : 0));
       const shorten = n.staccato ? 0.45 : 1;
       const bt = (beat) => beatTime(beat, n);
