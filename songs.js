@@ -1022,5 +1022,443 @@ const SONGS = [
     ],
     "locked": true,
     "fullPhrases": 11
+  },
+  {
+    "id": "tech-grace",
+    "genre": "technique",
+    "title": "前打音（ぜんだおん）",
+    "composer": "はばたき塾オリジナル",
+    "credit": "本体の音の直前に、小さな音をすばやく添える。1つ → 2つ → 両手の中で。小さな音は判定されない",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 80,
+    "rh": [
+      "{d5}c5/h {e5}d5/h",
+      "{f5}e5/h {d5}c5/h",
+      "{b4}c5/q {c5}d5/q {d5}e5/q {e5}f5/q",
+      "{f5}g5/q {e5}d5/q c5/h"
+    ],
+    "lh": [
+      "c3/w",
+      "g2/h c3/h",
+      "f2/w",
+      "g2/h c3/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-mordent-turn",
+    "genre": "technique",
+    "title": "モルデントとターン",
+    "composer": "はばたき塾オリジナル",
+    "credit": "モルデントは本体の音と隣の音をすばやく往復、ターンは上・本体・下・本体とくるりと回る。モルデント → ターン → 混ぜて",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 76,
+    "rh": [
+      "c5/h!mor e5/h",
+      "d5/h!mor f5/h",
+      "e5/h!mor g5/h",
+      "c5/w"
+    ],
+    "lh": [
+      "c3/w",
+      "b2/h g2/h",
+      "c3/w",
+      "g2/h c3/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-trill",
+    "genre": "technique",
+    "title": "トリル",
+    "composer": "はばたき塾オリジナル",
+    "credit": "本体の音と上の音を、こまかく交互に弾きつづける。短いトリル → 長いトリル → 左手のトリル。細かい音は判定されない",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 72,
+    "rh": [
+      "e5/q!tr d5/q c5/q!tr d5/q",
+      "e5/q!tr f5/q g5/h",
+      "f5/q!tr e5/q d5/q!tr c5/q",
+      "c5/w"
+    ],
+    "lh": [
+      "c3/w",
+      "c3/h g2/h",
+      "f2/h g2/h",
+      "c3/w"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-staccato-accent",
+    "genre": "technique",
+    "title": "スタッカートとアクセント",
+    "composer": "はばたき塾オリジナル",
+    "credit": "スタッカートは短く切って、アクセントは強く弾く。右手 → アクセント → 両手で弾き分け。長さと強さは判定されない",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 92,
+    "rh": [
+      "c5/q!st e5/q!st g5/q!st e5/q!st",
+      "d5/q!st f5/q!st a5/q!st f5/q!st",
+      "e5/q!st g5/q!st e5/q!st c5/q!st",
+      "c5/q!st r/q r/h"
+    ],
+    "lh": [
+      "c3/w",
+      "g2/w",
+      "c3/h g2/h",
+      "c3/q r/q r/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-triplet",
+    "genre": "technique",
+    "title": "3連符",
+    "composer": "はばたき塾オリジナル",
+    "credit": "1拍を3つに等分する。4分＋8分の3連 → 4分音符の3連（2拍に3つ）→ 混ぜて。スウィングのようにははねない",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 84,
+    "rh": [
+      "c5/q e5/8t d5/8t c5/8t g4/h",
+      "d5/q f5/8t e5/8t d5/8t c5/h",
+      "e5/q g5/8t f5/8t e5/8t d5/h",
+      "c5/w"
+    ],
+    "lh": [
+      "c3/w",
+      "g2/w",
+      "c3/w",
+      "g2/h c3/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-syncopation",
+    "genre": "technique",
+    "title": "シンコペーション",
+    "composer": "はばたき塾オリジナル",
+    "credit": "拍の裏から入って、次の拍へ音をつなぐ（タイ）。裏拍のタイ → 拍の前に入る音 → 小節をまたぐタイ",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 100,
+    "rh": [
+      "c5/q e5/8 g5/8~ g5/q r/q",
+      "a5/q g5/8 e5/8~ e5/q r/q",
+      "c5/q e5/8 g5/8~ g5/q e5/q",
+      "c5/h r/h"
+    ],
+    "lh": [
+      "c3/h g2/h",
+      "f2/h c3/h",
+      "c3/h g2/h",
+      "c3/w"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-blue-chromatic",
+    "genre": "technique",
+    "title": "ブルーノートと半音のアプローチ",
+    "composer": "はばたき塾オリジナル",
+    "credit": "ジャズらしい濁った音（E♭・G♭・B♭）と、半音下・半音上から目的の音へ近づく弾き方。8分音符ははねて弾く",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 92,
+    "swing": true,
+    "rh": [
+      "c5/q eb5/q f5/q gb5/q",
+      "g5/q bb5/q g5/h",
+      "g5/q gb5/q f5/q eb5/q",
+      "c5/w"
+    ],
+    "lh": [
+      "c3/w",
+      "c3/w",
+      "c3/q g3/q bb3/q g3/q",
+      "c3/w"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-walking-bass",
+    "genre": "technique",
+    "title": "ウォーキングベース",
+    "composer": "はばたき塾オリジナル",
+    "credit": "左手が4分音符でとぎれずに歩くベース。コードの音を順に弾く → 半音で次のコードへ近づく → 組み合わせる",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 104,
+    "swing": true,
+    "rh": [
+      "e4/w",
+      "f4/w",
+      "e4/w",
+      "d4/w"
+    ],
+    "lh": [
+      "c3/q e3/q g3/q e3/q",
+      "f2/q a2/q c3/q a2/q",
+      "c3/q e3/q g3/q e3/q",
+      "g2/q b2/q d3/q g2/q"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "tech-jazz-voicing",
+    "genre": "technique",
+    "title": "ジャズの和音の押さえ方",
+    "composer": "はばたき塾オリジナル",
+    "credit": "左手は和音の「3度と7度」の2音だけでジャズらしく響く。次は、ルート（根音）をぬいた4音の和音",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 84,
+    "swing": true,
+    "rh": [
+      "g4/h c5/h",
+      "a4/h c5/h",
+      "g4/h e4/h",
+      "d5/h c5/h"
+    ],
+    "lh": [
+      "(e3 bb3)/h (e3 bb3)/h",
+      "(eb3 a3)/h (eb3 a3)/h",
+      "(e3 bb3)/w",
+      "(f3 b3)/h (e3 bb3)/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 2
+  },
+  {
+    "id": "etude-ornaments",
+    "genre": "etude",
+    "original": true,
+    "title": "かざりの音のおけいこ",
+    "composer": "はばたき塾オリジナル",
+    "credit": "前打音・モルデント・ターン・トリルを1曲にまとめた仕上げの練習曲。小さな音は判定されない",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 88,
+    "rh": [
+      "{d5}e5/q g5/q {a5}g5/q e5/q",
+      "{e5}d5/q f5/q d5/h!mor",
+      "{c5}d5/q e5/q {g5}a5/q g5/q",
+      "e5/h!turn c5/h"
+    ],
+    "lh": [
+      "c3/h g3/h",
+      "g2/h d3/h",
+      "a2/h e3/h",
+      "f2/h c3/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "etude-staccato-accent",
+    "genre": "etude",
+    "original": true,
+    "title": "みじかく、つよく",
+    "composer": "はばたき塾オリジナル",
+    "credit": "スタッカートとアクセントを両手で弾き分ける仕上げの練習曲。短く切る音と、強く出す音のコントラストを楽しむ",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 112,
+    "rh": [
+      "c5/8!st e5/8!st g5/8!st e5/8!st c5/q!ac e5/q",
+      "g5/q!ac g5/q!st g5/q!st g5/q!ac",
+      "a5/8!st f5/8!st d5/8!st f5/8!st a5/q!ac f5/q",
+      "e5/q!st d5/q!st c5/h!ac"
+    ],
+    "lh": [
+      "c3/q!ac g3/q!st e3/q!st g3/q!st",
+      "c3/q!ac g3/q!st c4/q!st g3/q!st",
+      "d3/q!ac a3/q!st f3/q!st a3/q!st",
+      "g2/q!ac d3/q!st g2/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "jazz-rhythm-etude",
+    "genre": "jazz",
+    "original": true,
+    "title": "ミッドナイト・スウィング",
+    "composer": "はばたき塾オリジナル",
+    "credit": "3連符・シンコペーション・ブルーノートを使ったジャズのリズムの練習曲。8分音符ははねて弾き、3連符ははねずに3等分する",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 100,
+    "swing": true,
+    "rh": [
+      "c5/q eb5/8t f5/8t gb5/8t g5/q bb5/q",
+      "g5/8 f5/8 eb5/8 c5/8~ c5/h",
+      "r/8 c5/8 eb5/q g5/8 bb5/8~ bb5/q",
+      "g5/qt f5/qt eb5/qt c5/h"
+    ],
+    "lh": [
+      "c3/q g3/q bb3/q g3/q",
+      "c3/q g3/q bb3/q g3/q",
+      "c3/q g3/q bb3/q g3/q",
+      "c3/h r/h"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "jazz-left-hand-etude",
+    "genre": "jazz",
+    "original": true,
+    "title": "あるく左手",
+    "composer": "はばたき塾オリジナル",
+    "credit": "左手のウォーキングベースと、3度と7度の和音を組み合わせたジャズの左手の練習曲（ii-V-I のくり返し）。8分音符ははねて弾く",
+    "key": "C",
+    "time": "4/4",
+    "tempo": 100,
+    "swing": true,
+    "rh": [
+      "a4/h f5/h",
+      "d5/h b4/h",
+      "e5/h c5/h",
+      "e5/h c#5/h"
+    ],
+    "lh": [
+      "d2/q f2/q a2/q c3/q",
+      "g2/q b2/q d3/q f3/q",
+      "c3/q e3/q g3/q c#3/q",
+      "a2/q c#3/q e3/q g3/q"
+    ],
+    "phrases": [
+      [
+        0,
+        4
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 3
+  },
+  {
+    "id": "yozora-tegami",
+    "original": true,
+    "title": "よぞらのてがみ",
+    "composer": "はばたき塾オリジナル",
+    "credit": "約4分のオリジナル・ソロピアノ。懐かしく温かい旋律に、前打音・モルデント・ターン・トリル・3連符・スタッカート・重音・ジャズの和音・半音階・オクターブ・2対3のリズム・左手の旋律をつめこんだ、テクニックの総仕上げ。最初の区切りは無料、続きは有料版で",
+    "key": "G",
+    "time": "4/4",
+    "tempo": 76,
+    "roomy": true,
+    "rh": [
+      "r/q {f#5}g5/q d5/q b4/q",
+      "b5/q. a5/8 g5/h",
+      "r/q {d#5}e5/q b4/q g4/q",
+      "f#5/q. e5/8 d5/h!mor",
+      "r/q {f#5}g5/q d5/q b4/q",
+      "c6/q. b5/8 g5/q eb5/q",
+      "d5/h!turn g5/q b5/q",
+      "a5/h. r/q"
+    ],
+    "lh": [
+      "g2/q d3/q b3/h",
+      "e2/q b2/q g3/h",
+      "c3/q g3/q e4/h",
+      "d3/q a3/q f#4/h",
+      "b2/q g3/q d4/h",
+      "c3/q g3/q eb4/h",
+      "d3/q g3/q b3/h",
+      "d3/q a3/q c4/h"
+    ],
+    "phrases": [
+      [
+        0,
+        8
+      ]
+    ],
+    "locked": true,
+    "fullPhrases": 9
   }
 ];
