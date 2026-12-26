@@ -938,8 +938,8 @@ body:not(.trial) .trial-only { display: none !important; }
 <script src="assess.js?v=1"></script>
 <script src="flow.js?v=4"></script>
 <script src="song-mode.js?v=35"></script>
-<script src="record-sync.js?v=1"></script>
-<script src="billing.js?v=13"></script>
+<script src="record-sync.js?v=2"></script>
+<script src="billing.js?v=14"></script>
 <script src="ui.js?v=15"></script>
 <script src="studio.js?v=1"></script>
 <script src="mixer.js?v=6"></script>
@@ -1005,6 +1005,10 @@ const settings = Object.assign(
   stored.settings || {}
 );
 let noteStats = stored.noteStats || {}; // id -> { n, miss, time }
+// 同期で「苦手な音の記録を消す」より前の noteStats を混ぜないための印
+// noteResetAt: 会員が消した時刻（消していなければ 0）、noteSince: この時刻より前の正誤は入っていない（わからなければ 0）
+let noteResetAt = stored.noteResetAt || 0;
+let noteSince = stored.noteSince || (Object.keys(stored).length ? 0 : Date.now());
 // mode: ステージ番号か 'free'・'song'。song/songs: 曲の練習の位置と記録
 // clears: 音部記号ごとにクリアした一番上のステージ { treble, bass, grand }
 // cleared: clears のいちばん大きい値（古い版はこれ1つだけだった）
@@ -1018,8 +1022,23 @@ const clearedOf = () => progress.clears[settings.clef] || 0;
 const persist = () => saveStore({
   settings: assessRun ? { ...settings, ...assessRun.saved } : settings,
   noteStats,
+  ...(noteResetAt ? { noteResetAt } : {}),
+  ...(noteSince ? { noteSince } : {}),
   progress: assessRun ? { ...progress, mode: assessRun.savedMode } : progress,
 });
+// ほかの端末で消していたら、この画面の苦手な音も合わせる（record-sync.js から呼ぶ）
+const applyNoteReset = (v) => {
+  noteStats = v.noteStats || {};
+  noteResetAt = v.noteResetAt || 0;
+  noteSince = v.noteSince || 0;
+  updateStats();
+};
+// 消した印は、消したときの会員のもの。ログインしていないとわかったら外す（次に別の会員がログインしても、その人の記録を消さないように）
+const forgetNoteReset = () => {
+  if (!noteResetAt) return;
+  noteResetAt = 0;
+  persist();
+};
 
 // ---- ステージ ----
 const STAGES = [
@@ -2120,8 +2139,12 @@ $('result').addEventListener('click', (e) => {
 });
 $('skipBtn').addEventListener('click', skip);
 $('resetBtn').addEventListener('click', () => {
-  if (!confirm('苦手な音の記録を消しますか？')) return;
+  // ログイン中は、アカウントに保存した分も消す。ログインしていないときに消しても、アカウントの記録には触らない
+  const synced = recordSignedIn;
+  if (!confirm(`苦手な音の記録を消しますか？${synced ? 'アカウントに保存した分と、同じアカウントで使っているほかの端末の分も消え、元に戻せません。' : ''}★や曲の進み具合は残ります。`)) return;
   noteStats = {};
+  noteSince = Math.max(Date.now(), noteResetAt + 1);
+  if (synced) noteResetAt = noteSince;
   persist();
   updateStats();
 });

@@ -4,6 +4,8 @@
 // 練習画面とマイページの両方で使う。ほかのファイルの定数には頼らない
 const RECORD_STORE_KEY = 'sightReading_v1';
 const RELOAD_FLAG = 'sightReading_recordReloaded';
+// 「苦手な音の記録を消す」を押した時刻（消していなければ 0）
+const noteResetAtOf = (r) => (typeof r.noteResetAt === 'number' ? r.noteResetAt : 0);
 
 const readLocalRecord = () => {
   try {
@@ -29,12 +31,16 @@ const syncRecord = async ({ reloadOnChange = false } = {}) => {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `記録を合わせられませんでした（${res.status}）`);
   if (!data.changed) return 'synced';
+  // 返事を待つ間にこの端末で苦手な音を消していたら、消す前の記録で上書きしない（次に送るときに合わせる）
+  if (noteResetAtOf(readLocalRecord()) > noteResetAtOf(data.value)) return 'synced';
   try {
     localStorage.setItem(RECORD_STORE_KEY, JSON.stringify(data.value));
   } catch (e) {
     console.warn('合わせた記録を保存できませんでした', e);
     return 'synced';
   }
+  // ほかの端末で消していたら、開いている練習画面の苦手な音も空にする（古いものをまた書かないように。マイページにはこの関数がない）
+  if (noteResetAtOf(data.value) > noteResetAtOf(local) && typeof applyNoteReset === 'function') applyNoteReset(data.value);
   // 画面は開いたときの記録で動いているので、1回だけ読み直す（読み直しが続かないよう印を付ける）
   if (reloadOnChange && !sessionStorage.getItem(RELOAD_FLAG)) {
     sessionStorage.setItem(RELOAD_FLAG, '1');
