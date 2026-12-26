@@ -85,6 +85,7 @@ const refreshAccount = async () => {
   renderPlan();
   // ログインしていれば、ほかの端末の記録と合わせる（変わっていたら1回だけ読み直す）
   if (account.signedIn) await syncRecord({ reloadOnChange: true });
+  else forgetNoteReset();
 };
 
 // 有料版の人は、完全版の楽譜に差し替える
@@ -400,6 +401,8 @@ const onPlanButton = async (what) => {
     else if (what === 'security') await openSecurity();
     else if (what === 'portal') location.href = (await apiPost('/api/portal')).url;
     else if (what === 'logout') {
+      // 送っていない記録（苦手な音を消したことも）を送ってからログアウトする
+      if (recordSignedIn) await syncRecord().catch((e) => console.warn('記録を送れませんでした', e));
       await apiPost('/api/logout');
       location.reload();
     }
